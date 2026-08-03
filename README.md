@@ -1,6 +1,8 @@
 # Luna+Terra
-
 Luna+Terra is a Claude Code session mode for A/B-testing OpenAI Codex models as implementation delegates: `gpt-5.6-luna` versus `gpt-5.6-terra`. `gpt-5.6-sol` is the fixed reviewer. Each task follows a one-step escalation ladder, and a persistent scoreboard records which model wins for each task type.
+
+## Why?
+Now GPT 5.6 Luna is 80% cheaper, and Terra is 20% cheaper, so these result in huge savings for agentic workflows, especially for simple or long repetitive work. On CursorBench 3.2 on Max effort, Luna compares better than 5.6 Terra on xhigh and 5.6 Sol on Medium while being half to a third of the price, respectively.  
 
 ## Requirements
 
