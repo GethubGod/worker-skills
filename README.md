@@ -51,6 +51,26 @@ Two differences from Claude Code, both verified by probing a live session:
 
 `scripts/export-codex.py` builds a stripped copy under `build/codex/` for the older standalone `~/.codex/skills/` route. The marketplace route above is simpler and is what you want.
 
+### Global rules
+
+`rules/CLAUDE.md` and `rules/AGENTS.md` are the working rules that apply in every repository: git and PR authorization, orchestration tiers, review requirements, definition of done, and code quality. They are plain files, not plugin components, so the installer puts them in place:
+
+```bash
+./install.sh --rules
+```
+
+That writes `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`. Both are refreshed on every run so they always match the repository. If a destination file differs from the repository copy, the old version is saved to `<file>.bak-<timestamp>` first, so a re-run can never silently discard a local edit. Pass `--force` to skip the backup. Writing through a symlink is refused.
+
+Set `CODEX_HOME` or pass `--codex-dest DIR` to target a different Codex directory.
+
+### Updating everything at once
+
+```bash
+git pull && ./install.sh --all
+```
+
+`--all` refreshes the Luna+Terra command, the global rules, and the installed plugins for whichever of the `claude` and `codex` CLIs is on PATH. Restart your sessions afterwards.
+
 ### Luna+Terra without the plugin system
 
 The original installer still works and still writes to `~/.claude/commands/`:
@@ -117,7 +137,8 @@ plugins/luna-terra/luna-terra/           scoreboard template
 plugins/<pack>/skills/<name>/SKILL.md
 plugins/<pack>/skills/<name>/agents/openai.yaml   Codex display metadata
 plugins/<pack>/PORTING.md                every edit vs upstream
-install.sh                               legacy path for luna-terra only
+rules/CLAUDE.md, rules/AGENTS.md         global rules, installed by ./install.sh --rules
+install.sh                               installs the command, rules, and plugin refresh
 scripts/export-codex.py                  builds build/codex/ (gitignored)
 docs/SKILLS.md                            what each skill does and when to use it
 docs/COMPATIBILITY.md                    how each environment loads skills
