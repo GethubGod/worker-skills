@@ -28,7 +28,7 @@ Update mode changes the rest of the flow:
 
 Locate the active workspace's transcripts before fanning out. They live at `~/.claude/projects/<slug>/`,
 where `<slug>` is the workspace's absolute path with every `/` replaced by `-`, leading dash included
-(`/Users/david/proj` becomes `-Users-david-proj`). Main-thread sessions are `<uuid>.jsonl` at the top of
+(`/Users/you/proj` becomes `-Users-you-proj`). Main-thread sessions are `<uuid>.jsonl` at the top of
 that directory; subagent transcripts are at `<uuid>/subagents/agent-<id>.jsonl`. Use only that slug's
 directory. Don't glob across `~/.claude/projects/*/`. That crosses workspace boundaries and reads private
 chats from unrelated projects.

@@ -10,9 +10,9 @@ Claude transcripts under ~/.claude/projects, and has no plugin namespace, so
 This script never touches the source tree. It writes a transformed copy to
 build/codex/ that you register with:
 
-    codex plugin marketplace add /Users/david/david-skills/build/codex
-    codex plugin add pstack-picks@david-skills
-    codex plugin add pocock-picks@david-skills
+    codex plugin marketplace add <repo>/build/codex
+    codex plugin add pstack-picks@worker-skills
+    codex plugin add pocock-picks@worker-skills
 
 Usage:
     scripts/export-codex.py            # export, skipping Codex-blocked skills
@@ -179,7 +179,7 @@ def main() -> int:
     print(("CHECK ONLY\n" if check_only else f"exported to {OUT}\n") + "\n".join(report))
     print(f"\n{exported} exported, {skipped} skipped" + ("" if include_all else " (use --all to include)"))
     if not check_only:
-        print("\nnext:\n  codex plugin marketplace add " + str(OUT) + "\n  codex plugin add pstack-picks@david-skills\n  codex plugin add pocock-picks@david-skills\n  then start a new Codex thread")
+        print("\nnext:\n  codex plugin marketplace add " + str(OUT) + "\n  codex plugin add pstack-picks@worker-skills\n  codex plugin add pocock-picks@worker-skills\n  then start a new Codex thread")
     return 0
 
 

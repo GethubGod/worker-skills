@@ -1,4 +1,10 @@
-node_modules/
 .DS_Store
-review/*.decisions.json
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+node_modules/
 build/
+review/*.decisions.json
+luna-terra/scoreboard.md
+review/

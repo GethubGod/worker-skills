@@ -24,7 +24,7 @@ Skip when the conversation is trivial, off-topic, or already covered by an exist
 
 The parent finds its own transcript file before fanning out. Claude Code stores transcripts at
 `~/.claude/projects/<slug>/`, where `<slug>` is the absolute repo path with every `/` replaced by `-`
-(so `/Users/david/one-month-turnaround` becomes `-Users-david-one-month-turnaround`, leading dash and
+(so `/Users/you/myrepo` becomes `-Users-you-myrepo`, leading dash and
 all). Scope to the active workspace's slug only. Do not glob across `~/.claude/projects/*/`. That
 crosses workspace boundaries and reads private chats from unrelated projects.
 

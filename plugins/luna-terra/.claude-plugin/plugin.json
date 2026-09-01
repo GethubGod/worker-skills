@@ -1,0 +1,6 @@
+{
+  "name": "luna-terra",
+  "version": "1.0.0",
+  "description": "Claude Code session mode that A/B tests gpt-5.6-luna against gpt-5.6-terra as Codex implementation delegates, with gpt-5.6-sol as fixed reviewer and a persistent scoreboard.",
+  "author": { "name": "GethubGod" }
+}

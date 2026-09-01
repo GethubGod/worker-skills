@@ -19,8 +19,8 @@ urge to re-derive; read.
    output, or a pushed branch.
 
    Transcripts live at `~/.claude/projects/<slug>/`, where `<slug>` is the workspace's absolute path
-   with every `/` replaced by `-`, leading dash included (`/Users/david/proj` becomes
-   `-Users-david-proj`). Main-thread sessions are `<uuid>.jsonl` directly under that directory;
+   with every `/` replaced by `-`, leading dash included (`/Users/you/proj` becomes
+   `-Users-you-proj`). Main-thread sessions are `<uuid>.jsonl` directly under that directory;
    subagent transcripts are one level deeper at `<uuid>/subagents/agent-<id>.jsonl`. Scope to the
    active workspace's slug. Do not glob across `~/.claude/projects/*/`; that crosses workspace
    boundaries and reads private chats from unrelated projects.

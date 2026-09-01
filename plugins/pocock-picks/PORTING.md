@@ -134,9 +134,9 @@ From the audit:
 
 | Repo | Pattern | Count | Shoehorn replacement |
 | --- | --- | --- | --- |
-| Nail It | `as X` in tests | **2,281** | `fromPartial()` |
-| Nail It | `as unknown as` in tests | **180** | `fromAny()` |
-| Smelter | `as any` in tests | **75** | `fromAny()` / `fromPartial()` |
+| Large RN app | `as X` in tests | ~2,300 | `fromPartial()` |
+| Large RN app | `as unknown as` in tests | ~180 | `fromAny()` |
+| Mid-size RN app | `as any` in tests | ~75 | `fromAny()` / `fromPartial()` |
 
 That is a large mechanical migration and a new dependency (`@total-typescript/shoehorn`). Scope it to one test directory at a time; the skill has no batching or resume story. Test code only — the skill itself says never use shoehorn in production code.
 
@@ -176,7 +176,7 @@ git -C /tmp/mp-upstream diff 6654f6b60cd9d5be8b54c6fafe44346dabeb3b76..HEAD -- \
   skills/engineering/setup-matt-pocock-skills
 
 # 3. Snapshot our current deltas BEFORE overwriting, so nothing is lost
-cd /Users/david/david-skills/plugins/pocock-picks
+cd <repo>/plugins/pocock-picks
 git diff --no-index /tmp/mp-upstream/skills/engineering /dev/null >/dev/null 2>&1 || true
 # per-skill, e.g.:
 diff -ru /tmp/mp-upstream/skills/engineering/tdd skills/tdd > /tmp/tdd.patch
@@ -192,7 +192,7 @@ grep -n  'built-in' skills/code-review/SKILL.md
 grep -n  'Local markdown is the recommended' skills/setup-matt-pocock-skills/SKILL.md
 
 # 6. Validate and update the commit sha recorded in README.md and at the top of this file
-claude plugin validate /Users/david/david-skills/plugins/pocock-picks
+claude plugin validate <repo>/plugins/pocock-picks
 ```
 
 Note the structural difference from upstream: upstream nests skills under `skills/{engineering,productivity,misc}/`, this plugin flattens them to `skills/<name>/`. That flattening is why step 4 drops the bucket segment, and it is the reason a naive `git diff` between the two trees is useless — diff per skill directory instead.

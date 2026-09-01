@@ -55,7 +55,7 @@ Commit it only when the work is ambitious enough that a reviewer needs the trail
 
 At the end of the run, before handing back, check the log told the truth. Read this run's transcript at
 `~/.claude/projects/<slug>/<uuid>.jsonl`, where `<slug>` is the absolute repo path with every `/`
-replaced by `-` (`/Users/david/proj` becomes `-Users-david-proj`). Subagent transcripts for the run sit
+replaced by `-` (`/Users/you/proj` becomes `-Users-you-proj`). Subagent transcripts for the run sit
 at `~/.claude/projects/<slug>/<uuid>/subagents/agent-<id>.jsonl`. Scope to the active workspace's slug;
 don't glob across `~/.claude/projects/*/`, that reads unrelated private chats. Walk the log against what
 actually happened:
