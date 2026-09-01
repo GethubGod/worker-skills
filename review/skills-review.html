@@ -132,6 +132,40 @@
   #exportMsg{font-size:12.5px; color:var(--faint); margin-top:6px}
   section{scroll-margin-top:70px}
   .card{scroll-margin-top:80px}
+
+  /* at a glance */
+  .glance{margin:18px 0 6px}
+  .glance table{border-collapse:collapse; width:100%; font-size:13.5px}
+  .glance th,.glance td{border-bottom:1px solid var(--line); padding:5px 8px; text-align:left; vertical-align:middle; white-space:nowrap}
+  .glance th{font-weight:600; color:var(--muted)}
+  .glance td.nm a{font-weight:600; text-decoration:none; color:inherit}
+  .glance td.nm a:hover{text-decoration:underline}
+  .glance tr[data-differs="1"] td.nm a::after{content:" *"; color:var(--faint)}
+  .glance .mini{display:inline-flex; border:1px solid var(--line)}
+  .glance .mini button{border:0; border-right:1px solid var(--line); background:transparent; padding:2px 7px; font:inherit; font-size:12px; cursor:pointer; color:inherit}
+  .glance .mini button:last-child{border-right:0}
+  .glance .mini button[aria-pressed="true"].keep{background:var(--keep-bg); color:var(--keep-fg); font-weight:600}
+  .glance .mini button[aria-pressed="true"].move{background:var(--move-bg); color:var(--move-fg); font-weight:600}
+  .glance .mini button[aria-pressed="true"].drop{background:var(--drop-bg); color:var(--drop-fg); font-weight:600}
+  .glance td.rec .keep{color:var(--keep-fg)} .glance td.rec .move{color:var(--move-fg)} .glance td.rec .drop{color:var(--drop-fg)}
+  .glance td.ov{white-space:normal; max-width:280px; line-height:1.35}
+  .glance td.ov a{color:var(--muted)}
+  .glance td.nm{white-space:normal; max-width:300px}
+  .glance tr.hidden{display:none}
+  .glance .foot{color:var(--faint); font-size:12.5px; margin:6px 0 0}
+  /* overlap decisions */
+  .ovq table{border-collapse:collapse; width:100%; font-size:13.5px; margin:8px 0 18px}
+  .ovq th,.ovq td{border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top}
+  .ovq th{font-weight:600; color:var(--muted); white-space:nowrap}
+  .ovq td.sev{white-space:nowrap}
+  .ovq .sev-duplicate{color:var(--drop-fg)} .ovq .sev-superseded{color:var(--move-fg)} .ovq .sev-complementary{color:var(--keep-fg)}
+  .ovq a{color:inherit}
+  /* collapsible cards */
+  .card .details{display:none}
+  .card[data-open="1"] .details{display:block}
+  .card .tgl{border:1px solid var(--line); background:transparent; font:inherit; font-size:12px; padding:2px 8px; cursor:pointer; color:inherit; margin-left:auto}
+  .bulk{display:inline-flex; gap:6px; margin-left:12px}
+  .bulk button{border:1px solid var(--line); background:transparent; font:inherit; font-size:12.5px; padding:3px 9px; cursor:pointer; color:inherit}
 </style>
 </head>
 <body>
@@ -155,6 +189,7 @@
     </span>
   </div>
   <nav class="toc">
+    <a href="#glance">At a glance</a>
     <a href="#pstack">pstack, 21</a>
     <a href="#pocock">Pocock, 20</a>
     <a href="#overlaps">Overlaps, 20</a>
@@ -175,12 +210,24 @@
   <select id="fSort"><option value="rank">Rank</option><option value="name">Name</option><option value="decision">Decision</option><option value="cost">Cost</option></select>
   <input type="text" id="q" placeholder="Search name, summary, evidence">
   <span class="count" id="visCount"></span>
+  <span class="bulk"><button id="btnExpand" type="button">Expand all</button><button id="btnCollapse" type="button">Collapse all</button></span>
 </div>
 
 <div id="exportPanel">
   <textarea id="exportText" spellcheck="false"></textarea>
   <div id="exportMsg"></div>
 </div>
+
+
+<section class="glance" id="glance">
+  <h2>At a glance</h2>
+  <p class="lead">Every candidate in one table. Click a name to open its full card. The Keep, Move, Drop buttons here are the same controls as on the cards. An asterisk marks a choice that differs from the recommendation. The table follows the filters and sort above.</p>
+  <table>
+    <thead><tr><th>#</th><th>Skill</th><th>Pack</th><th>Tier</th><th>Trigger</th><th>Cost</th><th>Recommended</th><th>Your decision</th><th>Overlaps</th></tr></thead>
+    <tbody id="glanceBody"></tbody>
+  </table>
+  <p class="foot" id="glanceFoot"></p>
+</section>
 
 <section id="pstack">
   <h2>pstack, 21 picks</h2>
@@ -198,6 +245,13 @@
 
 <section id="overlaps">
   <h2>Overlaps</h2>
+  <div class="ovq">
+    <p class="lead">Each overlap in one line: what competes, how serious, and which one the audit says to keep. Click a title for the full comparison.</p>
+    <table>
+      <thead><tr><th>Overlap</th><th>Severity</th><th>Members</th><th>Recommendation</th></tr></thead>
+      <tbody id="ovqBody"></tbody>
+    </table>
+  </div>
   <p class="lead">Twenty clusters where two or more of the 41 claim the same ground, or where something already installed claims it first. Each one names what each member does differently, what is already on the machine, and which to keep. Click any skill name to jump to its card.</p>
   <div id="listOverlaps"></div>
 </section>
@@ -794,12 +848,21 @@
     chips.appendChild(el("span", "chip", s.trigger === "auto" ? "auto trigger" : "explicit trigger"));
     chips.appendChild(el("span", "chip", s.cost));
     head.appendChild(chips);
+    var tgl = el("button", "tgl", "Details");
+    tgl.type = "button";
+    tgl.addEventListener("click", function () {
+      setOpen(card, card.getAttribute("data-open") !== "1");
+    });
+    card._tgl = tgl;
+    head.appendChild(tgl);
     card.appendChild(head);
 
-    card.appendChild(el("p", "summary", s.summary));
+    var details = el("div", "details");
+    card._details = details;
+    details.appendChild(el("p", "summary", s.summary));
 
-    card.appendChild(rowOf("Why it fits", s.fit));
-    card.appendChild(rowOf("Caveats", s.caveat));
+    details.appendChild(rowOf("Why it fits", s.fit));
+    details.appendChild(rowOf("Caveats", s.caveat));
 
     var orow = el("div", "row");
     orow.appendChild(el("span", "lbl", "Overlaps with"));
@@ -837,7 +900,8 @@
       op.appendChild(document.createTextNode("."));
     }
     orow.appendChild(op);
-    card.appendChild(orow);
+    details.appendChild(orow);
+    card.appendChild(details);
 
     var rec = el("div", "rec");
     rec.appendChild(el("span", "recTag " + s.rec, "Recommended: " + DEC_LABEL[s.rec] + (s.rec === "move" && s.target ? " to " + s.target : "") + "."));
@@ -874,6 +938,7 @@
       save();
       refreshCard(s);
       refreshTallies();
+      buildGlance();
     });
     decide.appendChild(sel);
 
@@ -1006,6 +1071,112 @@
     return arr;
   }
 
+
+  function setDecision(s, dec) {
+    state[s.id].decision = dec;
+    save();
+    refreshCard(s);
+    refreshTallies();
+    buildGlance();
+  }
+
+  function setOpen(card, open) {
+    card.setAttribute("data-open", open ? "1" : "0");
+    if (card._tgl) card._tgl.textContent = open ? "Hide" : "Details";
+  }
+
+  function buildGlance() {
+    var body = document.getElementById("glanceBody");
+    if (!body) return;
+    body.textContent = "";
+    var shown = 0;
+    ["pstack", "pocock"].forEach(function (pack) {
+      sortedSkills(pack).forEach(function (s) {
+        var card = cards[s.id];
+        var st = state[s.id];
+        var tr = el("tr", null);
+        tr.setAttribute("data-differs", differs(s) ? "1" : "0");
+        if (card && card.style.display === "none") tr.className = "hidden"; else shown++;
+        tr.appendChild(el("td", null, String(s.rank)));
+        var nm = el("td", "nm");
+        var a = el("a", null, s.name);
+        a.href = "#skill-" + s.id;
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          if (card) setOpen(card, true);
+          jump("skill-" + s.id);
+        });
+        nm.appendChild(a);
+        tr.appendChild(nm);
+        tr.appendChild(el("td", null, s.pack === "pstack" ? "pstack" : "Pocock"));
+        tr.appendChild(el("td", null, String(s.tier)));
+        tr.appendChild(el("td", null, s.trigger));
+        tr.appendChild(el("td", null, (s.cost || "").split(",")[0]));
+        var rc = el("td", "rec");
+        rc.appendChild(el("span", s.rec, DEC_LABEL[s.rec] + (s.rec === "move" && s.target ? " to " + s.target : "")));
+        tr.appendChild(rc);
+        var dc = el("td", null);
+        var mini = el("span", "mini");
+        ["keep", "move", "drop"].forEach(function (d) {
+          var b = el("button", d, DEC_LABEL[d]);
+          b.type = "button";
+          b.setAttribute("aria-pressed", st.decision === d ? "true" : "false");
+          b.addEventListener("click", function () { setDecision(s, d); });
+          mini.appendChild(b);
+        });
+        dc.appendChild(mini);
+        tr.appendChild(dc);
+        var oc = el("td", "ov");
+        if (!s.clusters.length) { oc.textContent = "none"; }
+        else {
+          s.clusters.forEach(function (cid, i) {
+            if (i) oc.appendChild(document.createTextNode(", "));
+            var oa = el("a", null, clusterTitle(cid).toLowerCase());
+            oa.href = "#ov-" + cid;
+            oa.addEventListener("click", function (ev) { ev.preventDefault(); jump("ov-" + cid); });
+            oc.appendChild(oa);
+          });
+        }
+        tr.appendChild(oc);
+        body.appendChild(tr);
+      });
+    });
+    var foot = document.getElementById("glanceFoot");
+    if (foot) foot.textContent = shown + " of 41 rows match the current filters.";
+  }
+
+  function buildOvTable() {
+    var body = document.getElementById("ovqBody");
+    if (!body) return;
+    body.textContent = "";
+    OVERLAPS.forEach(function (o) {
+      var tr = el("tr", null);
+      var t = el("td", null);
+      var a = el("a", null, o.title);
+      a.href = "#ov-" + o.id;
+      a.addEventListener("click", function (ev) { ev.preventDefault(); jump("ov-" + o.id); });
+      t.appendChild(a);
+      tr.appendChild(t);
+      var sev = el("td", "sev");
+      sev.appendChild(el("span", "sev-" + o.sev, o.sev));
+      tr.appendChild(sev);
+      var mem = el("td", null);
+      o.members.forEach(function (m, i) {
+        if (!byId[m.ref]) return;
+        if (i) mem.appendChild(document.createTextNode(", "));
+        var ma = el("a", null, byId[m.ref].name);
+        ma.href = "#skill-" + m.ref;
+        ma.addEventListener("click", function (ev) { ev.preventDefault(); if (cards[m.ref]) setOpen(cards[m.ref], true); jump("skill-" + m.ref); });
+        mem.appendChild(ma);
+      });
+      tr.appendChild(mem);
+      var v = (o.verdict || "").split(". ")[0];
+      if (v && v.slice(-1) !== ".") v += ".";
+      tr.appendChild(el("td", null, v));
+      body.appendChild(tr);
+    });
+  }
+
   function render() {
     ["pstack", "pocock"].forEach(function (pack) {
       var host = document.getElementById(pack === "pstack" ? "listPstack" : "listPocock");
@@ -1054,6 +1225,7 @@
     document.getElementById("emptyPstack").style.display = shown.pstack ? "none" : "";
     document.getElementById("emptyPocock").style.display = shown.pocock ? "none" : "";
     document.getElementById("visCount").textContent = (shown.pstack + shown.pocock) + " of 41 shown";
+    buildGlance();
   }
 
   function esc(t) { return String(t || "").replace(/\|/g, "\\|").replace(/\n/g, " "); }
@@ -1137,6 +1309,9 @@
 
   document.getElementById("btnMd").addEventListener("click", function () { showExport(markdown(), "Markdown table"); });
   document.getElementById("btnJson").addEventListener("click", function () { showExport(jsonOut(), "JSON"); });
+  document.getElementById("btnExpand").addEventListener("click", function () { SKILLS.forEach(function (s) { if (cards[s.id]) setOpen(cards[s.id], true); }); });
+  document.getElementById("btnCollapse").addEventListener("click", function () { SKILLS.forEach(function (s) { if (cards[s.id]) setOpen(cards[s.id], false); }); });
+  buildOvTable();
   document.getElementById("btnReset").addEventListener("click", function () {
     if (!window.confirm("Reset all 41 decisions and notes back to the recommended defaults? This cannot be undone.")) return;
     try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
@@ -1145,6 +1320,7 @@
     refreshTallies();
     applyFilters();
     document.getElementById("exportPanel").style.display = "none";
+    buildGlance();
   });
 
   ["fPack", "fTier", "fTrig", "fDec"].forEach(function (id) {
