@@ -1,0 +1,28 @@
+# pocock-picks
+
+Twenty skills from [`mattpocock/skills`](https://github.com/mattpocock/skills), vendored as **editable copies** rather than installed as a managed subscription. Upstream version **1.2.3**, commit `6654f6b60cd9d5be8b54c6fafe44346dabeb3b76`. Every file is byte-for-byte upstream except a short list of deliberate edits — sibling skill references rewritten to their `pocock-picks:` plugin ids, a note on the `code-review` name collision, a `disable-model-invocation` flag on `setup-pre-commit`, and a local-markdown tracker recommendation on `setup-matt-pocock-skills`. All of them are recorded in [PORTING.md](./PORTING.md), which also carries the recipe for re-pulling from upstream and re-applying them. Because these are copies you own, `npx skills update` will never overwrite them; the cost is that upstream fixes only arrive when you go and get them.
+
+Invoke any of them as `/pocock-picks:<name>`. The auto-triggered ones will also fire on a description match without being asked.
+
+| Skill | Rank | Trigger | Purpose | Hard prerequisite |
+| --- | --- | --- | --- | --- |
+| `wizard` | 1 | auto | Generates an interactive bash wizard that walks a human through steps only a human can do — dashboards, credentials, CI secrets, one-off cutovers | None to author one; the generated script wants `gh` for GitHub secret stages |
+| `git-guardrails-claude-code` | 2 | auto | Installs a `PreToolUse` hook that blocks `git push`, `reset --hard`, `clean -f`, `branch -D`, `checkout .`, `restore .` before they execute | Claude Code specifically, plus `jq` and write access to `.claude/settings.json` |
+| `migrate-to-shoehorn` | 3 | auto | Mechanically rewrites test files from `as X` casts to `fromPartial()` / `fromAny()` | TypeScript repo with `*.test.ts`/`*.spec.ts`; adds an `@total-typescript/shoehorn` dependency |
+| `diagnosing-bugs` | 4 | auto | Six-phase bug loop gated on building a tight red-capable feedback command first — no red command, no phase 2 | None. Over-fires; say "just answer, don't diagnose" to suppress |
+| `domain-modeling` | 5 | auto | Challenges terminology in-session and writes the glossary (`CONTEXT.md`) and minimal ADRs the moment a term resolves | None — creates both lazily |
+| `prototype` | 6 | auto | Builds a throwaway prototype to settle one design question: a driveable single-file HTML logic demo, or 3–5 structurally different UI variants behind `?variant=` | None; the UI branch must follow the project's existing routing convention |
+| `grilling` | 7 | auto | The interview primitive — models the problem as a design tree and asks the whole frontier per round, each question with a recommended answer, facts delegated to subagents | None. Unbounded by policy; steer it in natural language |
+| `writing-for-agents` | 8 | auto | The reference on writing documents agents actually consume: context pointers, the two loads, progressive disclosure, completion criteria, leading words, pruning | None |
+| `resolving-merge-conflicts` | 9 | auto | Resolves an in-progress merge/rebase by finding each side's original intent first, then runs the project's own checks. Never `--abort` | Be mid-conflict in a git repo |
+| `setup-pre-commit` | 10 | **explicit** | Sets up husky + lint-staged + prettier pre-commit hooks and commits the result | Node/npm-family repo with `package.json` and a lockfile. Installs 3 devDeps and makes a commit |
+| `teach` | 11 | explicit | Turns a directory into a stateful multi-session teaching workspace: HTML lessons, mission, resources, learning records | A directory you will give over to exactly one topic |
+| `codebase-design` | 12 | auto | Shared vocabulary for deep modules — module, interface, depth, seam, adapter, leverage, locality — plus the deletion test | None. Run it under a driver skill; `DESIGN-IT-TWICE.md` fans out 3+ subagents |
+| `wait-what` | 13 | explicit | "That didn't land — re-pitch it", in Simplified Technical English using the repo's own glossary | None; degrades without a `CONTEXT.md` |
+| `handoff` | 14 | explicit | Compacts the conversation into a portable handoff file in the OS temp dir for another agent or harness to pick up | None. Temp is cleared between sessions in some environments — copy it somewhere durable |
+| `improve-codebase-architecture` | 15 | explicit | Scans for deepening opportunities, renders a visual HTML report, then grills through the one candidate you pick | None to run; the report loads Tailwind + Mermaid from CDNs and breaks silently offline |
+| `code-review` | 16 | auto | Two-axis review of a diff — Standards (repo conventions + Fowler smells) and Spec (does it match the issue) — in parallel subagents, reported side by side, never re-ranked | You must supply the fixed point. Spec axis needs a findable spec, else it is skipped. Not the built-in `/code-review` — see PORTING.md |
+| `grill-with-docs` | 17 | explicit | `grilling` + `domain-modeling` together: the same interview, but it leaves a paper trail | Both siblings installed (they are, here) |
+| `grill-me` | 18 | explicit | Stateless front door onto `grilling` for when you're not in a working directory | `grilling` installed (it is, here) |
+| `tdd` | 19 | auto | The red→green loop, with the rule that no test is written at an unconfirmed seam. Refactoring belongs to review, not the loop | `codebase-design` installed (it is, here) |
+| `setup-matt-pocock-skills` | 20 | explicit | Run-once per repo: writes `docs/agents/{issue-tracker,domain,triage-labels}.md` and an `## Agent skills` block into `CLAUDE.md`/`AGENTS.md` | None — this *is* the prerequisite. It writes a label *mapping*, it does not create labels |

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Session Pickup"
+  short_description: >-
+    Take over an unfinished session from its transcript or branch. Read the prior trail instead of redoing it and name the resume point.

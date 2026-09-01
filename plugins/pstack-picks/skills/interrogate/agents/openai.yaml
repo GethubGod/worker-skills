@@ -1,0 +1,4 @@
+interface:
+  display_name: "Interrogate"
+  short_description: >-
+    Adversarial multi-engine review of a diff. Every reviewer gets the same rubric; you act as lead reviewer over the findings.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Swarm"
+  short_description: >-
+    Fan out N parallel background workers over slices or race arms, drain them, and return one consolidated report.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Principle: Separate Before Serializing Shared State"
+  short_description: >-
+    Eliminate shared mutable state between concurrent actors first. Serialize structurally only when one shared writer is a real invariant.

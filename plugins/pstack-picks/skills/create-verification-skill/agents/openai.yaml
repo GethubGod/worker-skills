@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create Verification Skill"
+  short_description: >-
+    Generate a project-local verification skill that launches, drives, and proves the real app, then run it once before handing it over.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reflect"
+  short_description: >-
+    Run three parallel reviewers over the active transcript, synthesize learnings, and route each to a concrete skill edit you approve first.

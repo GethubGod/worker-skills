@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skills review, 41 candidates</title>
+<style>
+  :root{
+    --bg:#ffffff; --fg:#141414; --muted:#5c5c5c; --faint:#7a7a7a;
+    --line:#e3e3e3; --line2:#d2d2d2; --panel:#fafafa;
+    --keep-fg:#2f6b4f; --keep-bg:#eaf2ed; --keep-line:#bad4c5;
+    --move-fg:#7a5c14; --move-bg:#f6f0e2; --move-line:#ded0ad;
+    --drop-fg:#8a3a34; --drop-bg:#f7eceb; --drop-line:#e1c3c0;
+    --chip-bg:#f4f4f4; --chip-fg:#565656;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111111; --fg:#e9e9e9; --muted:#a3a3a3; --faint:#8b8b8b;
+      --line:#2b2b2b; --line2:#3a3a3a; --panel:#171717;
+      --keep-fg:#84c2a0; --keep-bg:#16211b; --keep-line:#2e4738;
+      --move-fg:#d2b26c; --move-bg:#211d13; --move-line:#443a23;
+      --drop-fg:#d99089; --drop-bg:#211514; --drop-line:#452c28;
+      --chip-bg:#1b1b1b; --chip-fg:#a9a9a9;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px; line-height:1.62; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1100px; margin:0 auto; padding:0 20px 80px}
+  a{color:inherit}
+  h1{font-size:21px; font-weight:600; margin:0; letter-spacing:-0.01em}
+  h2{font-size:18px; font-weight:600; margin:38px 0 4px; letter-spacing:-0.01em}
+  h3{font-size:16px; font-weight:600; margin:0; letter-spacing:-0.01em}
+  p{margin:0 0 10px}
+
+  /* header */
+  header{border-bottom:1px solid var(--line); background:var(--bg); padding:16px 0 12px; margin-bottom:6px}
+  .hrow{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap}
+  .sub{color:var(--muted); font-size:13.5px; margin:4px 0 0}
+  .toc{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:13.5px}
+  .toc a{color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line2); padding-bottom:1px}
+  .toc a:hover{color:var(--fg)}
+
+  .strip{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px}
+  .tally{display:inline-flex; align-items:baseline; gap:6px; border:1px solid var(--line); padding:3px 9px; font-size:13px}
+  .tally b{font-weight:600; font-variant-numeric:tabular-nums}
+  .tally.keep{color:var(--keep-fg); background:var(--keep-bg); border-color:var(--keep-line)}
+  .tally.move{color:var(--move-fg); background:var(--move-bg); border-color:var(--move-line)}
+  .tally.drop{color:var(--drop-fg); background:var(--drop-bg); border-color:var(--drop-line)}
+  .tally.neutral{color:var(--muted); background:var(--chip-bg)}
+
+  .acts{display:flex; gap:8px; flex-wrap:wrap; margin-left:auto}
+  button, select, input[type=text]{
+    font:inherit; font-size:13px; color:var(--fg); background:var(--bg);
+    border:1px solid var(--line2); padding:4px 10px; border-radius:0; cursor:pointer;
+  }
+  input[type=text]{cursor:text}
+  button:hover{background:var(--panel)}
+  select{cursor:pointer}
+
+  /* controls */
+  .controls{
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    border-bottom:1px solid var(--line); padding:9px 0; margin-bottom:8px;
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+  }
+  .controls label{font-size:12.5px; color:var(--faint); margin-right:-4px}
+  #q{min-width:210px; flex:1 1 210px}
+  .count{font-size:12.5px; color:var(--faint); margin-left:auto}
+
+  /* cards */
+  .card{border:1px solid var(--line); padding:14px 16px 12px; margin:10px 0; background:var(--bg)}
+  .card.flash{border-color:var(--fg)}
+  .chead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px}
+  .rankline{color:var(--faint); font-size:13px}
+  .chips{display:flex; gap:6px; flex-wrap:wrap; margin-left:auto}
+  .chip{font-size:11.5px; color:var(--chip-fg); background:var(--chip-bg); border:1px solid var(--line); padding:1px 7px; white-space:nowrap}
+  .summary{margin:0 0 10px}
+  .row{display:grid; grid-template-columns:118px 1fr; gap:12px; margin:0 0 8px; align-items:start}
+  .lbl{font-size:12.5px; color:var(--faint); padding-top:2px}
+  .row p{margin:0}
+  .row a{color:var(--muted); text-decoration:none; border-bottom:1px solid var(--line2)}
+  .row a:hover{color:var(--fg)}
+
+  .rec{border-top:1px solid var(--line); margin-top:10px; padding-top:9px; font-size:13.5px; color:var(--muted)}
+  .recTag{font-weight:600}
+  .recTag.keep{color:var(--keep-fg)} .recTag.move{color:var(--move-fg)} .recTag.drop{color:var(--drop-fg)}
+
+  .decide{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:9px}
+  .seg{display:inline-flex; border:1px solid var(--line2)}
+  .seg button{border:0; border-right:1px solid var(--line2); padding:4px 14px; background:var(--bg); color:var(--muted)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"].keep{background:var(--keep-bg); color:var(--keep-fg); font-weight:600}
+  .seg button[aria-pressed="true"].move{background:var(--move-bg); color:var(--move-fg); font-weight:600}
+  .seg button[aria-pressed="true"].drop{background:var(--drop-bg); color:var(--drop-fg); font-weight:600}
+  .note{flex:1 1 220px; min-width:180px}
+  .diff{font-size:12px; color:var(--move-fg); border:1px solid var(--move-line); background:var(--move-bg); padding:1px 7px; display:none}
+  .card[data-differs="1"] .diff{display:inline-block}
+
+  /* overlaps */
+  .ocard{border:1px solid var(--line); padding:14px 16px 12px; margin:10px 0}
+  .ohead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:10px}
+  .sev{font-size:11.5px; border:1px solid var(--line); background:var(--chip-bg); color:var(--chip-fg); padding:1px 7px}
+  .sev.duplicate{color:var(--drop-fg); background:var(--drop-bg); border-color:var(--drop-line)}
+  .sev.superseded{color:var(--move-fg); background:var(--move-bg); border-color:var(--move-line)}
+  .sev.complementary{color:var(--keep-fg); background:var(--keep-bg); border-color:var(--keep-line)}
+  .cols{display:grid; gap:0; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); border:1px solid var(--line)}
+  .col{padding:10px 12px; border-right:1px solid var(--line)}
+  .col:last-child{border-right:0}
+  .col.have{background:var(--panel)}
+  .colname{font-size:13.5px; font-weight:600; margin-bottom:4px}
+  .colname a{text-decoration:none; border-bottom:1px solid var(--line2)}
+  .col p{font-size:13.5px; color:var(--muted); margin:0}
+  .verdict{margin-top:10px; font-size:13.5px}
+  .verdict .vl{color:var(--faint); font-size:12.5px; display:block}
+
+  /* misc */
+  .lead{color:var(--muted); margin:6px 0 14px; max-width:78ch}
+  .empty{color:var(--faint); font-size:13.5px; padding:10px 0}
+  ul.plain{margin:0 0 14px; padding-left:18px}
+  ul.plain li{margin-bottom:5px; color:var(--muted)}
+  ul.plain li b{color:var(--fg); font-weight:600}
+  #exportPanel{border:1px solid var(--line); padding:12px; margin-top:14px; display:none}
+  #exportPanel textarea{
+    width:100%; height:280px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12px; line-height:1.5; border:1px solid var(--line); background:var(--panel); color:var(--fg); padding:8px;
+  }
+  #exportMsg{font-size:12.5px; color:var(--faint); margin-top:6px}
+  section{scroll-margin-top:70px}
+  .card{scroll-margin-top:80px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="hrow">
+    <h1>Skills review</h1>
+    <span class="rankline">41 candidates, 21 from pstack and 20 from Matt Pocock</span>
+  </div>
+  <p class="sub">Decide keep, move, or drop for each one, and settle every overlap. Choices save in this browser and export to Markdown or JSON.</p>
+  <div class="strip">
+    <span class="tally keep">Keep <b id="tKeep">0</b></span>
+    <span class="tally move">Move <b id="tMove">0</b></span>
+    <span class="tally drop">Drop <b id="tDrop">0</b></span>
+    <span class="tally neutral">Changed from recommended <b id="tDiff">0</b></span>
+    <span class="acts">
+      <button id="btnMd">Export decisions</button>
+      <button id="btnJson">Export JSON</button>
+      <button id="btnReset">Reset to recommended</button>
+    </span>
+  </div>
+  <nav class="toc">
+    <a href="#pstack">pstack, 21</a>
+    <a href="#pocock">Pocock, 20</a>
+    <a href="#overlaps">Overlaps, 20</a>
+    <a href="#already">Already have</a>
+  </nav>
+</header>
+
+<div class="controls">
+  <label for="fPack">Pack</label>
+  <select id="fPack"><option value="">All</option><option value="pstack">pstack</option><option value="pocock">Pocock</option></select>
+  <label for="fTier">Tier</label>
+  <select id="fTier"><option value="">All</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+  <label for="fTrig">Trigger</label>
+  <select id="fTrig"><option value="">All</option><option value="auto">auto</option><option value="explicit">explicit</option></select>
+  <label for="fDec">Decision</label>
+  <select id="fDec"><option value="">All</option><option value="keep">Keep</option><option value="move">Move</option><option value="drop">Drop</option><option value="__diff">Changed only</option></select>
+  <label for="fSort">Sort</label>
+  <select id="fSort"><option value="rank">Rank</option><option value="name">Name</option><option value="decision">Decision</option><option value="cost">Cost</option></select>
+  <input type="text" id="q" placeholder="Search name, summary, evidence">
+  <span class="count" id="visCount"></span>
+</div>
+
+<div id="exportPanel">
+  <textarea id="exportText" spellcheck="false"></textarea>
+  <div id="exportMsg"></div>
+</div>
+
+<section id="pstack">
+  <h2>pstack, 21 picks</h2>
+  <p class="lead">Ranked 1 to 20 by the audit, with two skills sharing rank 5. Tier 1 is ranks 1 to 7, tier 2 is 8 to 20. Two of these, worktree-cleanup and session-pickup, ship upstream as playbooks inside poteto-mode rather than as standalone skills.</p>
+  <div id="listPstack"></div>
+  <p class="empty" id="emptyPstack" style="display:none">Nothing matches the current filters.</p>
+</section>
+
+<section id="pocock">
+  <h2>Matt Pocock, 20 picks</h2>
+  <p class="lead">Ranked 1 to 20. Tier 1 is ranks 1 to 7, tier 2 is 8 to 16, tier 3 is 17 to 20. Four of these come from the upstream misc bucket, which is not shipped in his own plugin.</p>
+  <div id="listPocock"></div>
+  <p class="empty" id="emptyPocock" style="display:none">Nothing matches the current filters.</p>
+</section>
+
+<section id="overlaps">
+  <h2>Overlaps</h2>
+  <p class="lead">Twenty clusters where two or more of the 41 claim the same ground, or where something already installed claims it first. Each one names what each member does differently, what is already on the machine, and which to keep. Click any skill name to jump to its card.</p>
+  <div id="listOverlaps"></div>
+</section>
+
+<section id="already">
+  <h2>Already have</h2>
+  <p class="lead">Verified on the machine on 2026-08-31. Anything a new skill duplicates here has to beat it, not just match it.</p>
+  <div id="haveBody"></div>
+</section>
+
+</div>
+
+<script type="application/json" id="skillData">
+[
+{"id":"ps-worktree-cleanup","name":"worktree-cleanup","pack":"pstack","rank":1,"tier":1,"trigger":"explicit","cost":"Medium, plus one subagent per doubtful worktree",
+"summary":"A six step playbook for reclaiming disk by pruning abandoned git worktrees and stale iOS simulators. It records free space, then runs an audit script that reads paths from git worktree list rather than from guesswork, and classifies every worktree by size, age, merge state, uncommitted work, PR state, and the newest chat that touched it. The classification is treated as advice and not permission. Anything holding uncommitted work, or any sign the tree is still in use, pauses for a human decision, and only clean, merged, unused trees get pruned. It closes by deleting stale simulator clones and unavailable runtimes, then reports space reclaimed with a one line reason for every worktree it held back.",
+"fit":"This is his largest untooled backlog. The audit counted 90 registered worktrees and 202 local branches in Nail It alone, plus 46 more in Aptiva, and he keeps asking about it, from 'there is, like, two hundred branches' to 'can you explain to me why there are 26 work trees still remain'. His AGENTS.md already carries eight lines of cleanup preconditions that forbid bulk cleanup by age, path name, or closed PR state, which is exactly why nothing ever gets cleaned.",
+"caveat":"Ships as a poteto-mode playbook rather than a standalone skill, and its in-use check reads Cursor transcript paths, so that step needs repointing before it can be trusted.",
+"rec":"move","target":"david-ops",
+"recWhy":"Highest value item in the pstack set, but it deletes user state, so group it with the deliberate ops commands rather than the always loaded core."},
+
+{"id":"ps-create-verification-skill","name":"create-verification-skill","pack":"pstack","rank":2,"tier":1,"trigger":"explicit","cost":"Medium, no fan out, but it launches and drives the real app",
+"summary":"Interviews the repository rather than the user, working out how the app launches, how it can be driven, what counts as observable evidence, and how to isolate a run. It then writes a project local verification skill with fixed sections for launch, doctor, drive, evidence, and cleanup, plus a feature map holding one file per major feature covering how a user reaches it, how to drive it with the chosen harness, and its gotchas. The last step is a hard gate. It runs the skill it just wrote end to end once, launching, driving one feature, capturing evidence, and cleaning up, and a generated skill that was never executed is declared a draft rather than a deliverable.",
+"fit":"His single most repeated doubt is whether he is looking at the current build, 33 turns of it, including 'make sure it is fully up to date so I am not trying to figure out your features on a outdated version'. The repo audit found Nail It has 4,178 Jest cases and no end to end coverage at all, so there is no app level truth to check against, and all 2,030 simulator control calls are hand driven. This turns his prose note run-verify-liquid-glass.md into something an agent can execute.",
+"caveat":"The checkout has to build and start, and the output is one skill per repo, so it needs running separately in Nail It, Aptiva, and Smelter.",
+"rec":"keep","target":"",
+"recWhy":"It generates the mechanism the audit says he is missing, and the built-in run skill already looks for exactly this kind of project skill."},
+
+{"id":"ps-show-me-your-work","name":"show-me-your-work","pack":"pstack","rank":3,"tier":1,"trigger":"explicit","cost":"Cheap to medium, one shell call per row plus one cross-family reviewer per run",
+"summary":"Keeps a reviewable decision trail for work nobody watched. Every decision becomes one row in a six column TSV covering timestamp, phase, decision, why, evidence, and result, written through a small helper that stamps the time, writes the header once, strips tabs and newlines, and quotes any cell that would otherwise execute as a spreadsheet formula. The log stays local and gitignored unless the work is ambitious enough that a reviewer needs it. Two closing passes are mandatory. The agent audits its own log against the run transcript, cutting invented rows and adding pivots it failed to log, then a subagent on a different model family reads the trail and produces an attention section that every reply for a logged run has to end with.",
+"fit":"He reserves merge, deploy, and final testing for himself in 28 separate turns, and wrote 'David tests LAST, as final review, nothing obviously broken may reach him' into his own handoff. The audit counted 37 verification demand turns, usually pre-emptive rather than accusatory, such as 'please fix the bugs and did u use codex for independent review?'. A committed decision trail with a second model auditing it is his own ritual made cheap.",
+"caveat":"The closing audit needs access to the current run transcript, which is a Cursor path upstream, and the cross-family reviewer assumes a second provider is addressable from the session.",
+"rec":"keep","target":"",
+"recWhy":"No built-in equivalent anywhere, and it turns his review ritual into an artifact instead of a question he has to remember to ask."},
+
+{"id":"ps-principle-prove-it-works","name":"principle-prove-it-works","pack":"pstack","rank":4,"tier":1,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"A short rule document. Verify a finished task against the real artifact rather than a proxy. Building is necessary and not sufficient, so run the feature, exercise the actual path, and check that data flows from input to output. When verification fails, suspect the observation method before the system. For delegated work it is blunt, trust artifacts and not self reports, because agents report what they intended rather than what happened. It closes by preferring a deterministic script a reviewer can rerun over a one time eyeball.",
+"fit":"His CLAUDE.md already says do not trust done, but as prose in one repo. The audit found no global user memory file at all, so the rule does not travel to Aptiva or Smelter, and the same lesson is being learned three times in three scopes. The delegation clause is the part he pays for most, given 449 Agent invocations and 595 subagent sessions against 177 main ones.",
+"caveat":"It restates a rule already written in his Nail It CLAUDE.md, so the value here is portability rather than novelty.",
+"rec":"keep","target":"",
+"recWhy":"Cheap, and it moves his most important standing rule out of one repo and onto the machine."},
+
+{"id":"ps-recall","name":"recall","pack":"pstack","rank":5,"tier":1,"trigger":"explicit","cost":"Expensive, roughly 10 subagents including up to 7 evidence investigators",
+"summary":"Reconstructs what you were recently working on from your own chat history, live git state, and the shared record, then hands back a tight current state brief. It locks a scope window, seven days in the active workspace by default, then fans subagents out over slices of the transcript corpus so raw transcripts never enter the main thread. It runs a second sweep over external evidence sources with the question steered toward what the current state is and what has already been tried, verifies any branches and PRs it surfaced against live git and gh, and returns a fixed shape of a five bullet capsule, threads each carrying a status tag, up to five problems, and one next move.",
+"fit":"The audit counted 22 context exhaustion turns, and 'Continue from where you left off' was sent verbatim five times across three projects. The Codex side is worse, because the two engines share no memory at all, and his most repeated prompt there is a variant of 'give me a status update get me caught up so i remember whats happening'. This covers the case where no handoff was written and he still needs the state.",
+"caveat":"Reads Cursor transcript paths and expects external evidence MCPs, so on his machine it degrades to git and gh archaeology until it is repointed.",
+"rec":"keep","target":"",
+"recWhy":"It covers the failure his handoff ritual does not, resuming when nobody wrote the handoff."},
+
+{"id":"ps-session-pickup","name":"session-pickup","pack":"pstack","rank":5,"tier":1,"trigger":"explicit","cost":"Cheap to medium, one subagent to reduce a long transcript",
+"summary":"A playbook for taking over work someone else started. Its stance is that a pickup is inheritance, so the prior trail is authoritative input and re-deriving it burns context and loses the bias check. It locates the prior transcript, cloud agent link, or pushed branch, reads the metadata and last messages first and then scans back for decision points, reconstructs branch, worktree, what landed, and what is open, then diffs done against pending and names the resume point. It calls a verify from scratch pass the tell that the agent is treating a trustworthy trail as untrustworthy. The only thing it re-verifies is the inherited claims, against the real artifact.",
+"fit":"38 of his turns are pasted handoff briefs and the round trip is expensive, with 22 more turns spent on the transition itself. His stated complaint is agents that backtrack, and he asks handoffs to include 'the major, like, mistakes that you made, so what may be confusing, that way the next agent could use what you learned and continue off without having to backtrack a lot'.",
+"caveat":"Also a poteto-mode playbook rather than a standalone skill, and its transcript location step assumes the Cursor workspace layout.",
+"rec":"keep","target":"",
+"recWhy":"It is the read side of his handoff ritual, which he has never encoded, and it is cheap."},
+
+{"id":"ps-automate-me","name":"automate-me","pack":"pstack","rank":6,"tier":1,"trigger":"explicit","cost":"Medium to expensive, roughly 3 mining subagents plus an authoring loop and a PR",
+"summary":"Builds or refreshes a personal mode skill capturing how you work, mined from your own history rather than from an interview alone. It fans mining subagents out over slices of the active workspace transcripts, hunting recurring signals and cross checking them across slices so a preference found in two slices counts as high confidence, then runs two structured rounds of questions plus one open one. It authors the result through the host skill creation loop, defaults the new skill to explicit invocation, runs a prose cleanup pass over it, and finishes in a worktree with a commit and a pull request.",
+"fit":"The sharpest finding in the tooling audit is that he has 135 memory files and roughly 350 lines of written rules against zero authored skills, zero custom agents, and zero hooks, with no global user memory at all, so david-design-taste.md and orchestrate-with-agents.md exist only in the Nail It scope. He has already asked for this by hand, 'I would like you to update the agents.md and claude.md files to take insperation from the one month turnaround and create a better version'.",
+"caveat":"Leans on a host provided skill authoring loop and Cursor transcript paths, and its final step opens a pull request, which he reserves for himself unless asked.",
+"rec":"keep","target":"",
+"recWhy":"The best available fix for the portability gap, since it makes one durable artifact out of three scopes of hand written preferences."},
+
+{"id":"ps-principle-encode-lessons-in-structure","name":"principle-encode-lessons-in-structure","pack":"pstack","rank":7,"tier":1,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"One rule. When you catch yourself writing the same instruction a second time, stop writing and build a mechanism. Ask whether the rule can be a lint, a metadata flag, a runtime check, or a script, and if it can, encode it and delete the instruction. It insists on picking the strongest available rung, preferring a state that cannot compile over a CI lint over a canonical helper over a runtime check, because agents copy whatever the surrounding code already does and a weak guard becomes the next template. Its corollary is that the instruction is the symptom, and it names three failure modes, acknowledging without recording, recording without routing, and fixing one instance while leaving the pattern intact.",
+"fit":"This is the whole conclusion of the tooling audit in one page. He has 11 rule files, 135 memory files, 21 handoffs, and 86 open OpenSpec changes, against zero user hooks, zero authored skills, and no pre-commit gate, and the one enforcement mechanism available to him, the Codex stop review gate, is switched off by written policy. Several memory files are literally the same instruction written a second time, including the harden-grants 42501 note and the worktree node_modules symlink.",
+"caveat":"It is advice and not a mechanism, so it only pays off if it is allowed to fire on the memory files that already exist.",
+"rec":"keep","target":"",
+"recWhy":"It names the gap between his written rules and machinery that actually runs, which is the single biggest finding about his setup."},
+
+{"id":"ps-unslop","name":"unslop","pack":"pstack","rank":8,"tier":2,"trigger":"auto","cost":"Cheap per use, but it is written to apply to every reply",
+"summary":"A catalog of 31 tells that make writing read as machine generated, grouped into content, language, style, communication artifacts, filler, and jargon, applied through four steps of scan, rewrite, add some life, then self audit by asking what still makes this obviously machine written. The hard bans are specific. No em dashes at all, and no substituting parentheses or en dashes for them, no colons used as mid sentence connectors, no title case headings, no decorative emoji, and a named list of banned abstract metaphor nouns. Its description says it must always apply, and it is written to police the assistant reply as much as any document.",
+"fit":"His taste rejections are recorded verbatim and read almost line by line against this list. 'I want you to remove the MDash', 'I want you to reduce the amount of m dash, they are using this a little excessive', 'remove these, like, little emoji, this is not very professional', 'remove all this, like, fluff at the very bottom', and 'kinda like a AI slop code base' as an explicit standard. The audit counted 19 taste rejection turns in generated interfaces and copy.",
+"caveat":"One of the few skills that auto loads, and its own description says it must always apply, so it becomes a permanent tax on every turn unless it is switched to explicit invocation.",
+"rec":"keep","target":"",
+"recWhy":"The closest match in either pack to his recorded taste, and the one skill whose rules he has already dictated by hand."},
+
+{"id":"ps-principle-sequence-verifiable-units","name":"principle-sequence-verifiable-units","pack":"pstack","rank":9,"tier":2,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"Order work as a run of small units that each end in a state you can check, and do not advance until the current one is green. It runs at two altitudes. In execution, a sweep or migration verifies each change before starting the next rather than batching everything and checking once at the end, so a break stays localised at the unit that caused it. In delivery, commits and pull requests are stacked in the order that proves the work, with the failing test first and the fix on top, so a reviewer watches it go red and then green instead of taking your word for it.",
+"fit":"The repo audit measured 268 merge commits out of 815, one in three, and 48 commits whose message mentions a conflict, against 202 local branches and 90 worktrees. His habit is the opposite of this rule, since he asks for large parallel batches and reviews at the end, which produced 'who authorized you to merge everything?' and the August 1 conflict burst. He also asked for the fix this describes, 'is there a way to bundle merge so i can merge them all at once?'.",
+"caveat":"Cheap advice against a structural habit, so it only bites if it is cited when a fan out is being planned, not afterwards.",
+"rec":"keep","target":"",
+"recWhy":"Free, and it targets the specific behaviour behind his most expensive recurring week."},
+
+{"id":"ps-maintain-verification-skill","name":"maintain-verification-skill","pack":"pstack","rank":10,"tier":2,"trigger":"explicit","cost":"Expensive, one subagent per feature file plus a serial live pass",
+"summary":"A periodic upkeep loop for a project verification skill and its feature map, with exactly three permitted outcomes. Clean means no branch and no pull request, changed means one pull request of proven corrections, and blocked means naming the blocker. It launches one read only subagent per feature file to explain that feature from source and return a live verification recipe, then the coordinator alone drives the app through every feature, holding three invariants, run the doctor before driving anything unhealthy, check that evidence survives cleanup at its named location, and make sure nothing a drive started outlives it. Its edit scope is fenced to the verification skill directory, so a real product regression gets reported rather than papered over in docs.",
+"fit":"It is the upkeep half of the verification pair, and its central discipline, that a claim is only true if the coordinator drove it live, matches how he actually accepts work.",
+"caveat":"Unusable until create-verification-skill has produced a feature map, and it fans out one subagent per feature file every single run.",
+"rec":"drop","target":"",
+"recWhy":"There is nothing to maintain yet, and his record with periodic upkeep is poor, 86 OpenSpec changes open against 6 archived. Revisit only if the generated verify skill is still in use a month from now."},
+
+{"id":"ps-blast-radius","name":"blast-radius","pack":"pstack","rank":11,"tier":2,"trigger":"explicit","cost":"Medium inline, expensive if it escalates to a candidate fan out",
+"summary":"Finds what a change could break outside the diff, and proves the one fact it is safe because of by running code rather than by writing an argument. Its mechanism is a five rung evidence ladder running from you said so, to you pointed at the line, to you showed the bad case cannot happen, to you ran it, to you reproduced it in the running app. It demands that you name the single fact the change depends on, get that fact to the fourth rung by writing and running a real script, and label anything below that as unproven. The script and its pasted output are the deliverable.",
+"fit":"He merged 195 pull requests in nine weeks, and his standing instruction on a fan out is 'make sure your fixes do not break anything'. The audit counted 11 half baked turns, including 'so it is half functional actaully so one time when i clicked it it fully worked while another time it did not respond', and from the Codex side, 'wait how can we make sure this cleanup does not completely break the entire app?'.",
+"caveat":"Needs a project that actually runs, and its last step escalates a wide change to a five subagent candidate fan out.",
+"rec":"keep","target":"",
+"recWhy":"Every reviewer in his current stack reads the diff. This is the only candidate in either pack that ends in an executed script and its output."},
+
+{"id":"ps-arena","name":"arena","pack":"pstack","rank":12,"tier":2,"trigger":"explicit","cost":"Expensive, 4 candidates plus 1 cross judge by default",
+"summary":"Spawns several candidates at the same task, then picks a base and grafts the strongest parts of the losers into it. It frames a rubric of three to six gradeable criteria first, fans the candidates out in one message with each writing into its own worktree or scratch directory and each returning its artifact plus a mandatory rationale, then runs one read only cross judge on a different model family. The parent reads every candidate end to end, chooses a base, hand grafts, and verifies. Its documented misuse is running it for coverage, which is a different shape of work and belongs elsewhere.",
+"fit":"This is his own design ritual with a selection mechanism attached. He generates three to five variants and picks by letter, has 36 mockup files in docs/mockups alone, and even runs blind cross model bake offs, 'write a prompt for a new agent to create 3 distinct mockups, as i want to compare results from differnt models, so make the prompts general enough so no bias'. The mandatory rationale per candidate is what his letter picking currently lacks.",
+"caveat":"Five subagents per run, and the cross judge is meaningless unless a second model family is genuinely addressable from the session.",
+"rec":"keep","target":"",
+"recWhy":"It formalises the ritual he already runs by hand and adds the two things it lacks, a rubric agreed up front and a written rationale per candidate."},
+
+{"id":"ps-figure-it-out","name":"figure-it-out","pack":"pstack","rank":13,"tier":2,"trigger":"explicit","cost":"Expensive and open ended, it nests design and candidate fan outs",
+"summary":"A generator for bespoke playbooks when no narrower one fits, aimed at large migrations and work a human reviews after stepping away. It frames a falsifiable done predicate, quantified scope, and a rigor level biased high, takes one checkpoint before a long run, decomposes the work into independently landable units, builds the verification harness before the work with a pre-change baseline, routes one way door decisions to a design pass, gives each worker its own worktree, then runs a hypothesis loop with verified, not verified, and inconclusive verdicts, keeps a decision log, and finishes by verifying against the predicate and encoding recurring corrections as gates.",
+"fit":"The overnight autonomous run is a real mode for him, 'I would like you to build as much as you can wihtout my input as i am going to bed, do what you think is the best decision and I will review it tomorrow'. But he already owns this format. docs/plans holds five master plus workstream packs across 51 files, written before each fan out, and the audit notes he invented and follows the format without ever templating it.",
+"caveat":"Unbounded by design, and it nests the heaviest composites in the plugin, so the cost of a run cannot be predicted before it starts.",
+"rec":"drop","target":"",
+"recWhy":"It duplicates his own master plus workstream packs, and the thing it produces, more parallel worktrees, is his top recurring friction."},
+
+{"id":"ps-principle-separate-before-serializing-shared-state","name":"principle-separate-before-serializing-shared-state","pack":"pstack","rank":14,"tier":2,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"When concurrent actors might write the same file, branch, key, or state object, first ask whether they need the same mutable object at all. The default is to eliminate the sharing by giving each actor its own owned file, branch, or state directory and merging only at the reporting boundary. Serialising through locks or sequential phases is the fallback for when a single shared writer is a genuine invariant, and it treats a need for a lock as a design smell to check rather than the default answer. Its sharpest line is that instructions and conventions are not concurrency control.",
+"fit":"This is the rule behind his most expensive week. He asked 'would there be merging conflicts if I have, like, six different agents working on six different pages?', did it anyway, and then spent 29 turns resolving the result. His AGENTS.md already says never have two agents edit one file, which is exactly the kind of instruction this principle says will not hold, and the repo audit found 33 percent merge commits with rerere never enabled.",
+"caveat":"Only helps at dispatch time, so it has to be cited before the fan out rather than during the cleanup.",
+"rec":"keep","target":"",
+"recWhy":"Free, and it converts a rule he already wrote as an instruction into a rule about structure, which is the difference that failed him in August."},
+
+{"id":"ps-principle-guard-the-context-window","name":"principle-guard-the-context-window","pack":"pstack","rank":15,"tier":2,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"Treats context as finite and non renewable inside a session, so every token that enters should earn its place. Route verbose output, screenshots, and large documents to subagents and keep summaries in the main thread rather than raw payloads. Do not read what you will not use. Keep templates needed on every invocation inline in the skill rather than in a separate file that costs a read each time. Size phases and cap scope, with turn budgets and a per phase file limit.",
+"fit":"He manages this by hand and knows it. He asked outright to 'understand the level of context rot that a model like Fable five or Opus five may have when their context windows get large, so I can have gauge on whether it is better to start a new chat', and the audit counted 22 turns spent on the transition itself, always triggered by exhaustion rather than a plan. 215 pasted images and 533 browser tool calls are exactly the bulk this rule routes away.",
+"caveat":"It is a stance rather than a budget, so it will not stop a fan out that returns raw dumps unless the fan out itself obeys it.",
+"rec":"keep","target":"",
+"recWhy":"Free, and it addresses the friction that costs him the most turns per incident."},
+
+{"id":"ps-interrogate","name":"interrogate","pack":"pstack","rank":16,"tier":2,"trigger":"explicit","cost":"Expensive, four reviewers by default",
+"summary":"An adversarial review of a diff by several models at once. It scopes the diff against the base branch, writes an explicit one paragraph statement of intent, then spawns one read only reviewer per configured model in a single message, each receiving the same filled template of reviewer prompt, stated intent, diff, and rubric. The adversarial signal is model diversity rather than assigned personas, so agreement across families is treated as high confidence. The parent then acts as lead reviewer and sorts every finding into act on, consider, noted, or dismissed with a rationale each, plus an agreement map. It never applies anything automatically.",
+"fit":"Cross vendor independent review is his signature ritual, demanded 31 times and codified in his CLAUDE.md, and he runs the Codex rescue agent 95 times. The agreement map across model families is a genuinely good idea his current setup does not produce.",
+"caveat":"Its entire premise needs several model families addressable from one session, which Claude Code does not give him, and four same family reviewers is the documented failure case.",
+"rec":"drop","target":"",
+"recWhy":"The tooling audit calls this gap already closed. /codex:review and /codex:adversarial-review give him real cross vendor review today, and this cannot beat that from inside one session."},
+
+{"id":"ps-principle-make-operations-idempotent","name":"principle-make-operations-idempotent","pack":"pstack","rank":17,"tier":2,"trigger":"explicit","cost":"Cheap, no subagents",
+"summary":"Design any state mutating command, lifecycle step, or processing loop so it converges to the same end state no matter how many times it runs or where it starts from. The three question test is direct. What happens if this runs twice in a row, what happens if the previous run crashed at every possible point, and does re-execution converge. If any answer depends on what state was left behind, the operation needs a reconciliation step. Its patterns are scanning for existing state at startup, comparing by content rather than by creation order, and detecting stale locks by process id.",
+"fit":"His most expensive class of failure is a privileged command he runs himself that half worked. The audit logged 12 deploy and migration failure turns pasted from his terminal, and his own memory note supabase-migration-ledger-drift.md records MCP applied migrations getting fresh timestamps with an instruction not to blind repair. 'the deployment does not work at all, so I want you to deploy it for me, and just keep trying until you fix it' is a retry loop with no convergence rule.",
+"caveat":"Narrow. It pays off in the migration, deploy, and worktree setup paths and does almost nothing for interface work.",
+"rec":"keep","target":"",
+"recWhy":"Free, and it is aimed squarely at the one surface where he is the operator and the failures are pasted back as tracebacks."},
+
+{"id":"ps-architect","name":"architect","pack":"pstack","rank":18,"tier":2,"trigger":"explicit","cost":"Expensive, roughly 6 to 20 subagents",
+"summary":"Sketches types, signatures, and module structure before code, then stays in the loop while implementation fills them in. It grounds itself by explaining the affected subsystems first, produces at least two structurally distinct candidate designs through a candidate fan out screened against a design red flags list, and by default proceeds straight to implementation with no human checkpoint unless the invoker asks for one. It produces a persistent artifact, a type and signature sketch plus a rationale document, and defines the trigger for scrapping the design and starting over.",
+"fit":"Design before code is a real gap in the measured sense, since the repo audit found 200 files over 400 lines against his own written 400 line review signal, with the largest at 7,891 lines. But the slot is occupied. He runs 86 OpenSpec changes carrying 77 design documents, and the built-in Plan agent already returns step by step plans and architectural trade offs.",
+"caveat":"The most expensive composite in the plugin, and it depends on two heavy explanation skills that are not in this shortlist, so it would arrive half wired.",
+"rec":"drop","target":"",
+"recWhy":"Its slot is already filled by OpenSpec design documents plus the built-in Plan agent, and its dependencies are not in this set."},
+
+{"id":"ps-swarm","name":"swarm","pack":"pstack","rank":19,"tier":2,"trigger":"explicit","cost":"Expensive, N is user set, and one bundled playbook hard codes ten lanes",
+"summary":"Fans a declared number of parallel workers out at one job, drains them, and returns a single report. It requires a done predicate and one of three shapes up front, partition the work into slices, race identical briefs, or a mix, with the race selection rule declared before anything is spawned. Every worker gets its own writable output, a worktree, branch, or scratch directory, and returns pass, issues, or blocked with evidence. The parent returns one compact table, and raw worker dumps are forbidden.",
+"fit":"He asks for this by name, from 'run as many agents as you need' to 'I do not want one agent doing all eight hundred, that is just take forever, so maybe, like, five or six that goes through based off the categories'. The single compact table with raw dumps forbidden is a genuinely good contract given how much output his fan outs generate.",
+"caveat":"Defaults to cloud agents on a host feature he does not have, and unbounded fan out with a worktree each is the direct cause of the 90 worktrees and 202 branches he wants cleaned up.",
+"rec":"drop","target":"",
+"recWhy":"The Agent tool with worktree and remote isolation already gives him the primitive. The part worth stealing is the pass, issues, blocked report contract, which belongs in his agent briefs rather than in a new skill."},
+
+{"id":"ps-reflect","name":"reflect","pack":"pstack","rank":20,"tier":2,"trigger":"explicit","cost":"Expensive, three reviewers plus a synthesizer",
+"summary":"Reads the transcript of the session that just happened and turns what it finds into concrete edits on existing skills. It spawns three reviewer subagents with different lenses covering judgment, tooling, and divergent reads, then one synthesizer that returns accepted, rejected, and backlog items. Anything better enforced by a lint or a script moves from accepted to backlog rather than becoming more instruction text. No skill edit lands without explicit user approval. All four prompts treat the transcript as untrusted data.",
+"fit":"Turning a session lesson into a durable edit is exactly his 135 memory files done by hand, and the rule that a lint-enforceable item goes to a backlog instead of into prose is the encode-lessons principle he most needs.",
+"caveat":"Four subagents over a full transcript per run, and it depends on a host provided skill authoring loop plus Cursor transcript paths.",
+"rec":"drop","target":"",
+"recWhy":"Same transcript mining job as automate-me at rank 6, at four subagents a run. Keep one of the two, and automate-me is the one that produces a portable artifact."},
+
+{"id":"mp-wizard","name":"wizard","pack":"pocock","rank":1,"tier":1,"trigger":"auto","cost":"Medium, one authoring pass, no subagents",
+"summary":"Generates an interactive bash wizard that walks a human through the steps only a human can do, such as clicking through a third party dashboard, creating credentials, setting CI secrets, or running a one off cutover. It scopes the procedure first by reading env files, the readme, compose files, framework config, and every secret and variable reference in the workflow files, then maps each stage as an exact link, exact clicks, and exact variable, asking rather than inventing wherever the interface is unknown. It writes one stage per step into a bundled template whose library half is never hand edited, then verifies with a syntax check and shellcheck and traces it statically rather than running it. The generated script opens links across platforms, hides secret entry, upserts env values idempotently, and writes repository secrets.",
+"fit":"The demand audit calls this the best single match of the whole exercise. He runs every privileged command himself by written policy, is not fluent in them, asked for the commands 40 times across both engines, and pasted the resulting failure 13 times, including 'what is the problem with supabase db push?' and a non fast forward push rejection. He has also described the wizard directly, 'I want you to give me the instructions so that way I can set up the Cloudflare thing properly. And I will set up the things that you cannot set up right now.'",
+"caveat":"The generated wizard needs the gh CLI for any repository secret stage, and it has no back button, so a wrong answer means restarting the script.",
+"rec":"keep","target":"",
+"recWhy":"Direct hit on his most expensive recurring round trip, and the artifact it produces is plain bash that works anywhere."},
+
+{"id":"mp-git-guardrails-claude-code","name":"git-guardrails-claude-code","pack":"pocock","rank":2,"tier":1,"trigger":"auto","cost":"Cheap, one setup pass",
+"summary":"Installs a Claude Code hook that blocks dangerous git commands before they run. It asks whether the scope is this project or global, copies a bundled shell script into the hooks directory, makes it executable, then merges a pre-tool hook matching Bash into the relevant settings file. The script reads the tool input, matches the command against nine patterns covering push, reset hard, clean force, force branch delete, checkout dot, restore dot, and force push, and exits with a blocking status plus a message when it matches.",
+"fit":"The tooling audit found zero user defined hooks anywhere on his machine, and the only enforcement hook available to him, the Codex stop review gate, is disabled by written policy. Meanwhile his AGENTS.md spends its densest section on destructive git rules, and he has already been burned once, 'who authorized you to merge everything? And, also, is this like a, is this, like, written in this project to automatically do this?'.",
+"caveat":"It is a grep over the command string, so an alias, a -C flag, or extra whitespace slips past it, and a deny list in settings.json is the more native route. It also needs jq installed.",
+"rec":"keep","target":"",
+"recWhy":"Imperfect, but it would be the only enforcement mechanism actually running on his machine, and it converts his most repeated written rule into one that fires."},
+
+{"id":"mp-migrate-to-shoehorn","name":"migrate-to-shoehorn","pack":"pocock","rank":3,"tier":1,"trigger":"auto","cost":"Cheap to medium, proportional to file count",
+"summary":"A mechanical migration for test files, replacing type assertions with a small helper library. It installs the package, finds candidates by grepping test files for the assertion pattern, then rewrites a plain assertion into a partial constructor and a double assertion into an any constructor, with a third exact form available for full objects. It is explicit that this is test code only and the helpers must never appear in production code.",
+"fit":"The repo audit found an unusually clean target. Across 1,080 files there are zero ts-ignore comments and only five any annotations, but 206 double assertions, of which 180 sit in test files, alongside 218 jest mock calls. Neither this helper nor any alternative is installed, so all the type pressure has gone into mock shape coercions in tests.",
+"caveat":"Adds a dependency on the skill author's own library, and it is a one time codemod rather than a standing behaviour.",
+"rec":"move","target":"project-local",
+"recWhy":"A one time TypeScript test codemod, not a working habit. Install it in the repos that need it and remove it once the 180 sites are gone."},
+
+{"id":"mp-diagnosing-bugs","name":"diagnosing-bugs","pack":"pocock","rank":4,"tier":1,"trigger":"auto","cost":"Expensive, and it over fires on plain problem reports",
+"summary":"A gated diagnosis loop for hard bugs and performance regressions. Phase one is the whole discipline, build one command that has already been run at least once, asserts the exact reported symptom, fails deterministically, returns in seconds, and can be run by an agent, chosen from ten ranked construction techniques down to a scripted human in the loop as a last resort. No red capable command means no phase two. After that it reproduces and minimises until every remaining element is load bearing, writes three to five ranked falsifiable hypotheses before testing any of them, instruments one variable at a time with uniquely tagged log lines, and writes the regression test before the fix but only where a correct seam exists, since a missing seam is itself the finding.",
+"fit":"Bug reports are the highest volume category in his history, 54 symptom turns plus 13 explicit root cause demands, spread almost evenly across all three projects. He hands over symptoms and never a hypothesis, and he has already named the loop himself, 'find the root cause, fix it and test and make sure, then come back to me telling me what happened and how you fixed it'. His current pipeline starts at the fix, because Claude diagnoses informally and Codex implements from a file and line.",
+"caveat":"It over fires, with four separate reporters seeing it build a mock reproduction in response to a plain description, and it asks for logs and captured artifacts with instruction level redaction only.",
+"rec":"keep","target":"",
+"recWhy":"Highest volume demand in his history, and the phase one gate is a discipline nothing in his stack currently enforces."},
+
+{"id":"mp-domain-modeling","name":"domain-modeling","pack":"pocock","rank":5,"tier":1,"trigger":"auto","cost":"Cheap, inline edits, no subagents",
+"summary":"The active discipline of building and sharpening a project vocabulary. In session it challenges terms against the glossary, sharpens fuzzy or overloaded language, stress tests relationships with invented edge cases, cross references claims against the code and surfaces contradictions, and updates the glossary the moment a term resolves rather than batching it. It writes a CONTEXT.md that has to be entirely free of implementation detail, a glossary and nothing more, and offers a short decision record only when a decision is hard to reverse, surprising without context, and the result of a real trade off. Both files are created lazily, so nothing appears speculatively.",
+"fit":"The repo audit found no glossary and no decision records anywhere in Nail It, and one live naming split doing real damage. jobId appears 2,065 times against 844 for projectId, jobs-as-projects is named in 15 markdown files, and it has already spawned an alias layer, a never rename rule, and a dedicated remediation change. Smelter is mid rename from babytuna, and his dictation corrupts product names into Naylor and Nellit with nothing canonical to correct against.",
+"caveat":"Expressed demand is low, since he never asks what something should be called. The bill arrives months later as an alias layer, so this has to be sold on cost avoided rather than on a felt need.",
+"rec":"keep","target":"",
+"recWhy":"The one missing documentation layer he genuinely does not have, and the cost of not having it is already measurable in three artifacts."},
+
+{"id":"mp-prototype","name":"prototype","pack":"pocock","rank":6,"tier":1,"trigger":"auto","cost":"Medium to expensive, and it generates context you do not want in the asking thread",
+"summary":"Builds a deliberately throwaway prototype to answer one design question, branching on the kind of question. For a logic question it produces a single self contained HTML file with no framework, bundler, or server, that a non developer can double click and drive, carrying a labelled state panel, always available free play buttons, and tabbed walkthroughs that each reset to a known state, while the logic itself stays an isolated pure module that can lift into the real code later. For an interface question it produces three structurally different variants, five at most, on one route switched by a URL parameter with a floating bar and keyboard cycling, gated out of production builds, and it prefers putting the variants inside a real page with real data over inventing a throwaway route. Six shared rules apply, throwaway and labelled as such, trivial to run, no persistence, no polish or tests or abstractions, surface the state, and capture the decision before discarding it.",
+"fit":"This is his most repeated creative ritual, 31 mockup turns and 36 mockup files, always with the same guard, 'Do not add them to the app. This is just a mock up so I can choose what I want.' It also fixes his worst delivery failure, since he has twice hit a dead end with generated HTML, 'I cannot see any of the HTML docs. It is just a white blank page', and 'u want you to put it all in one html i can open not 20 differnt ones'.",
+"caveat":"The interface half assumes the project has a routing convention it can obey, and the docs advise running it in its own session because of how much context it generates.",
+"rec":"keep","target":"",
+"recWhy":"It matches a ritual he already runs weekly, and the single self contained double clickable file is exactly the constraint he has had to state by hand twice."},
+
+{"id":"mp-grilling","name":"grilling","pack":"pocock","rank":7,"tier":1,"trigger":"auto","cost":"Medium and uncapped by policy, plus opportunistic fact finding subagents",
+"summary":"The interview primitive. It models the problem as a design tree and works it in rounds, where the frontier is every decision whose prerequisites are already settled. It asks the whole frontier in one round, numbered, with a recommended answer attached to each question, then waits. Each round of answers reshapes the tree and pushes the frontier outward, and it is done only when the frontier is empty. The split it enforces is that facts are the agent job and decisions are the user job, so when a question needs an environment fact it dispatches a subagent to find it rather than asking, and only questions downstream of that exploration wait. It must not act until the user confirms shared understanding.",
+"fit":"He asked for this in almost these words, 'I want you to ask me for all the clarifying questions so that way you properly build this in the intent that I want. So for, like, all the major decisions, they give me proper options for me to choose from and then also proper context. So that way I know what exactly you are facing and why.' Ten separate turns ask for clarifying questions, and his answering style, 'for number one, I would like a. And for number two, I would like b', is numbered options with recommendations attached.",
+"caveat":"No question cap by policy, with 200 question sessions reported upstream, and the demand audit is clear that it fights him when it interrogates a long brief he already thought through.",
+"rec":"keep","target":"",
+"recWhy":"The strongest genuinely new idea in either pack, and the numbered question with a recommended answer is the exact format he already answers in."},
+
+{"id":"mp-writing-for-agents","name":"writing-for-agents","pack":"pocock","rank":8,"tier":2,"trigger":"auto","cost":"Cheap, pure reference",
+"summary":"The reference on writing documents that agents read. Its core idea is the context pointer, a reference that names out of context material plus the conditions that should make an agent reach for it, where the wording rather than the target decides whether it fires. It separates the two loads, context load on the model window and cognitive load on the human, and argues the second is the price of human agency rather than a cost to minimise. It sets an information hierarchy running from in-file step to in-file reference to disclosed reference, with progressive disclosure, co-location, and sprawl as the failure mode. It covers completion criteria and premature completion, when to split a document by sequence or by invocation, leading words that recruit the right priors, why a ban half reads as an instruction, and pruning for a single source of truth, relevance, sediment, and no-ops.",
+"fit":"He has 845 tracked markdown files and 69,889 lines of prose in Nail It alone, roughly 16 percent of his code line count, plus 11 rule files, 135 memory files, 21 handoffs, and 86 open change folders. His own AGENTS.md forbids a chronological diary and competing summaries, and the audit found four parallel systems recording overlapping state with no index and no rule for which one wins. He polices length directly too, 'see if the plan is properly written, or should it be trimmed down? as it seems overly long'.",
+"caveat":"A reference and not a mechanism. It improves documents an agent is already writing, and it will not prune anything on its own.",
+"rec":"keep","target":"",
+"recWhy":"The most transferable document in either pack, and the direct answer to why 69,889 lines of markdown is not the same as 69,889 lines of usable context."},
+
+{"id":"mp-resolving-merge-conflicts","name":"resolving-merge-conflicts","pack":"pocock","rank":9,"tier":2,"trigger":"auto","cost":"Medium, no subagents",
+"summary":"A five step routine for an in progress merge or rebase conflict. Read the current state, then for each side find the primary source that explains it, meaning the commit message, the pull request, and the originating issue, so the resolution follows original intent rather than whichever hunk looks tidier. Resolve each hunk by that intent, preserving both sides where possible and never inventing new behaviour, and never abort. Then discover the project own automated checks rather than assuming any, run them, and finish the merge or rebase with a commit.",
+"fit":"The repo audit measured 268 merge commits out of 815 and 48 commits whose message mentions a conflict, with rerere never enabled across 90 worktrees. The pain concentrates in one week in Nail It right after his six agents on six pages fan out, and it recurs per pull request in Smelter, 'i need you to resolve the merge conflicts with pr 7'.",
+"caveat":"His ask is usually two parts, resolve them and explain why there were so many, and this only does the first half.",
+"rec":"keep","target":"",
+"recWhy":"Cheap, standalone, and aimed at a cost that is structural in his workflow rather than occasional."},
+
+{"id":"mp-setup-pre-commit","name":"setup-pre-commit","pack":"pocock","rank":10,"tier":2,"trigger":"auto","cost":"Cheap in tokens, material in repo footprint",
+"summary":"Bootstraps commit time enforcement in a Node repo. It detects the package manager from the lockfile, installs three dev dependencies for hooks, staged file processing, and formatting, initialises the hook directory and adds a prepare script, then writes a pre-commit hook that runs the staged file formatter followed by the typecheck script and the test script. It also writes a staged file config and a formatter config, the latter only if the repo has none, then stages everything it changed and makes a commit.",
+"fit":"The repo audit found no husky directory, no staged file config, and no git hooks of any kind, so nothing at all is enforced before a push. That matters more than usual here, because his validate script is a single chained command and CI has failed 97 of its last 100 runs, meaning a lint or format failure has been hiding roughly 4,178 Jest cases from ever running.",
+"caveat":"It is model invocable, so it can install three dependencies, write four config files, and make a commit off a description match, and its hook runs the full test suite.",
+"rec":"drop","target":"",
+"recWhy":"Right diagnosis, wrong mechanism. A full suite pre-commit hook on 4,935 test cases will be switched off within a day. Take the idea, staged format plus typecheck only, and write the hook directly."},
+
+{"id":"mp-teach","name":"teach","pack":"pocock","rank":11,"tier":2,"trigger":"explicit","cost":"Medium per lesson, ongoing across sessions",
+"summary":"Turns a directory into a stateful teaching workspace for one topic across many sessions. It produces self contained HTML lessons built from reusable components, starting with a shared stylesheet, and keeps its state in a mission file, a resources file, numbered learning records shaped like decision records, reference pages, and notes. The learning records are used to work out what you are ready for next. Its pedagogy is explicit about the difference between knowledge, skills, and wisdom, about fluency versus retention, and about retrieval practice, spacing, and interleaving, and it requires every lesson to cite a primary source rather than trusting the model own memory.",
+"fit":"Explanation is one of his highest volume demands, 53 turns across both engines sustained over eight months, concentrated on git, worktrees, migrations, and deploys. He wants the reasoning attached, 'walk me through step by step and after each step provide an explanation for what the step does or the function of the command', and 'can you explain to me what these commands mean so i can remember them better'.",
+"caveat":"It claims a whole directory for one topic and the docs recommend a separate repo, it has a reported bug where the workspace lands in the wrong place, and it has produced confidently wrong instructions in procedural domains.",
+"rec":"move","target":"other",
+"recWhy":"The demand is real, but the skill wants a dedicated workspace, so give it its own learning repo rather than firing it inside a working checkout."},
+
+{"id":"mp-codebase-design","name":"codebase-design","pack":"pocock","rank":12,"tier":2,"trigger":"auto","cost":"Cheap as a reference, expensive when its parallel design pass fires",
+"summary":"A shared vocabulary for designing deep modules, and the single definition of seven terms used across the rest of the set, covering module, interface, implementation, depth, seam, adapter, leverage, and locality. It carries four principles, that depth is a property of the interface rather than a line count ratio, the deletion test, that the interface is the test surface, and that one adapter is a hypothetical seam while two is a real one. Two supporting documents load on demand, one on deepening a module by dependency category, and one that spawns several parallel subagents with different design constraints to produce genuinely different interfaces for comparison.",
+"fit":"The measurements support the diagnosis. The repo audit found 200 files over 400 lines against his own written 400 line review signal, 449 deep imports past a declared barrel convention, and src/domain, src/ports, and src/types left as stubs while 98 percent of the TypeScript sits in src/features.",
+"caveat":"It is a reference with none of a driver skill guardrails, and an agent that treated it as runnable burned roughly 100k tokens re-exploring already mapped code before asking anything.",
+"rec":"drop","target":"",
+"recWhy":"Both of its drivers are dropped here, his architecture pattern is diagnose then defer, and an unguarded reference has a documented misfire."},
+
+{"id":"mp-wait-what","name":"wait-what","pack":"pocock","rank":13,"tier":2,"trigger":"explicit","cost":"Cheap, one turn",
+"summary":"Seven lines, and the body is a single sentence. It tells the agent that its last message did not land and to re-pitch it with the context it left out, written in Simplified Technical English, using the project own vocabulary from the glossary.",
+"fit":"The audit logged seven explanation calibration turns and they are all this, 'can you explain what you meant in simpler terms', 'Can you better explain one and two in, like, more beginner friendly language', and from the Codex side, 'explain better like to a person who has no idea what the code is'. It matters more than the count suggests, because his failure mode when something does not land is silence, since he re-sent 23 distinct prompts verbatim rather than saying he did not understand.",
+"caveat":"The vocabulary half of the instruction has nothing to bind to until a glossary exists, so it pairs with domain-modeling.",
+"rec":"keep","target":"",
+"recWhy":"Costs nothing, fires at the exact moment his explanation frustration happens, and gives him a one word alternative to re-sending the same prompt."},
+
+{"id":"mp-handoff","name":"handoff","pack":"pocock","rank":14,"tier":2,"trigger":"explicit","cost":"Cheap, one write",
+"summary":"Compacts the current conversation into a handoff document for the next agent, written to the operating system temp directory rather than into the workspace, on purpose. It includes a suggested skills section naming what the next session should reach for, and it deliberately does not duplicate anything already in a spec, plan, decision record, issue, commit, or diff, referencing those by path or link instead. It redacts secrets and personal data, and it tailors the document to what you say the next session is for.",
+"fit":"The demand audit calls this the highest value target in the Pocock set. 51 turns are handoff or compaction, 38 mention handoff by name, and 27 of his own turns are pasted handoff documents. He already knows the format, since his own documents use Mission, Scope guard, Tasks, Gotchas, Definition of done, and Validation, and 16 handoff files sit in the repo.",
+"caveat":"Two mismatches with how he works. It writes a file, and he has said 'please just give me the copy and paste prompt. I do not wanna go to this file', and it lacks the section he asks for by name, the mistakes and dead ends the next agent should not repeat. Temp directories also get cleared between sessions.",
+"rec":"keep","target":"",
+"recWhy":"Highest value target in the pack, but adopt it with two edits, paste the document into chat and add a mistakes and dead ends section."},
+
+{"id":"mp-improve-codebase-architecture","name":"improve-codebase-architecture","pack":"pocock","rank":15,"tier":2,"trigger":"explicit","cost":"Expensive, an exploration subagent plus a full report plus an open ended interview",
+"summary":"Scans a codebase for opportunities to deepen modules, presents them as a visual report, then interviews you through whichever one you pick. It scopes first, taking your named direction or walking the commit log for hot spots, spawns a subagent to look for shallow modules, missing locality, leaky seams, and untestable interfaces, and applies the deletion test. It writes a self contained HTML report into a temp directory with a before and after visualisation per candidate and a confidence badge, opens it, and then runs the interview on your chosen candidate with glossary and decision record side effects along the way.",
+"fit":"He commissions this kind of audit enthusiastically and repeatedly, sending 'is my code base, like, cooked' to two different repos on the same day, and 'I want you to run five sub-agents and do a deep dive on the codebase. Do not change any code' is the earliest turn in the whole corpus.",
+"caveat":"It is the loudest complaint in the upstream repo, with users reporting a single proposal followed by tens or hundreds of questions and one calling it borderline unusable, and its report loads styling and diagrams from CDNs, so it breaks silently offline.",
+"rec":"drop","target":"",
+"recWhy":"He buys diagnosis and defers execution every time, 20 deferral turns against 12 asks, and its deliverable is a CDN dependent HTML page, which is the exact artifact he has twice told agents he could not open."},
+
+{"id":"mp-code-review","name":"code-review","pack":"pocock","rank":16,"tier":2,"trigger":"auto","cost":"Medium normally, two agents, with a documented runaway",
+"summary":"Reviews everything since a fixed point along two separate axes. It verifies the reference resolves and the diff is not empty before spawning anything, then runs exactly two parallel subagents. One checks standards, meaning the repo own documented conventions plus a pasted in baseline of twelve classic code smells, and the other checks the spec, meaning missing or partial requirements, scope creep, and wrong implementations against the originating issue. Each brief is capped at 400 words, both are presented verbatim side by side, and it refuses to merge or rerank across the two axes so one cannot mask the other.",
+"fit":"The two axis separation is a genuinely good idea, and the spec axis maps to a check his stack does not run automatically at all.",
+"caveat":"It shares a name with the built-in code-review, which does a different job, hunting correctness bugs in the diff. Installed through the marketplace it is namespaced as pocock-picks:code-review, so nothing is shadowed; only the ~/.claude/skills route collides. It also has an open fan out bug, since the subagent briefs do not forbid delegation and one report reached over 50 agents.",
+"rec":"drop","target":"",
+"recWhy":"Its standards axis duplicates the review he already runs through /codex:review and the built-in, its spec axis is what /opsx:verify exists for, and it carries an unfixed fan out runaway."},
+
+{"id":"mp-grill-with-docs","name":"grill-with-docs","pack":"pocock","rank":17,"tier":3,"trigger":"explicit","cost":"Medium, uncapped, inherits the interview cost",
+"summary":"A seven line composition wrapper. Its entire body says to invoke the interview skill and the domain modelling skill together, so the behaviour is the round based interview plus glossary and decision record side effects happening inline as terms resolve. The result is the same interview, with a paper trail left behind in the repo.",
+"fit":"This is the version of the interview that matches how he actually finishes a planning session, since he ends almost every one by asking for a document he can forward, 'right now, do not implement it yet. Just come up with that full plan, and then turn that into, like, a prompt that I can hand off to another agent'.",
+"caveat":"It does nothing unless both grilling and domain-modeling are installed, and it writes a glossary and decision records into the working repo.",
+"rec":"keep","target":"",
+"recWhy":"In a working directory the upstream rule is that this is strictly better than the bare wrapper, since it runs the identical interview and leaves the artifact."},
+
+{"id":"mp-grill-me","name":"grill-me","pack":"pocock","rank":18,"tier":3,"trigger":"explicit","cost":"Medium, uncapped, inherits the interview cost",
+"summary":"A seven line wrapper whose body is one line, telling the agent to invoke the interview skill. It exists as a stateless front door for interviewing about something that is not code and has no working directory attached.",
+"fit":"Same interview value as grill-with-docs, without the artifact and without needing a repo.",
+"caveat":"Installing it alone does nothing, since the interview primitive has to be installed too.",
+"rec":"drop","target":"",
+"recWhy":"The upstream docs say it plainly. In a working directory grill-with-docs is strictly better, and the interview primitive is model invocable anyway."},
+
+{"id":"mp-tdd","name":"tdd","pack":"pocock","rank":19,"tier":3,"trigger":"auto","cost":"Medium, proportional to slice count, no subagents",
+"summary":"A reference for the red to green loop rather than a driver for it. It defines a good test as one that exercises behaviour through a public interface, and its central rule is that no test is written at an unconfirmed seam, so the seams get written down and agreed with the user first. It names three anti patterns, tests coupled to implementation, tautological tests, and horizontally sliced tests, and it deliberately excludes refactoring from the loop, handing that to review instead.",
+"fit":"The tooling audit verified that no test first ritual exists anywhere in his rules, since the idea returns zero matches across his CLAUDE.md, ten AGENTS.md files, and the development docs. Tests are always a deliverable and never a driver.",
+"caveat":"Needs the deep module vocabulary skill installed for its seam language, and his repos already produce 4,935 test cases without it.",
+"rec":"drop","target":"",
+"recWhy":"He already writes a lot of tests and has never once asked for test first. The one transplantable idea, confirm the seam before writing the test, costs a line in a rule file rather than a skill."},
+
+{"id":"mp-setup-matt-pocock-skills","name":"setup-matt-pocock-skills","pack":"pocock","rank":20,"tier":3,"trigger":"explicit","cost":"Cheap, one session, usually two confirmations",
+"summary":"The one time per repo configuration step for the rest of the set. It explores the git remote, the agent instruction files, any existing glossary or decision records, and monorepo signals, asks at most three questions, shows a draft, then writes an issue tracker config, a domain document layout note, a triage label mapping if the triage skill is present, and appends an agent skills block to the repo CLAUDE.md or AGENTS.md. Everything it writes is plain markdown shown for edit first, and it provisions nothing it references, so tracker labels still have to be created by hand.",
+"fit":"It is the declared precondition for the tracker dependent skills in the upstream set, which is why it appears on the list at all.",
+"caveat":"Its primary output is an issue tracker configuration, and it edits the agent instruction file at the repo root.",
+"rec":"drop","target":"",
+"recWhy":"The repo audit is decisive. Zero GitHub issues have ever been opened in Nail It and gh issue appears zero times in 26,806 Bash calls, so there is no tracker to configure, and none of the tracker dependent skills are in this shortlist anyway."}
+]
+</script>
+
+<script type="application/json" id="overlapData">
+[
+{"id":"o1","title":"Reviewing a diff, and the interview that is not a review","sev":"superseded",
+"members":[
+ {"ref":"ps-interrogate","text":"Reviews a finished diff. One read only reviewer per model family on the same brief, then findings sorted into act on, consider, noted, dismissed, plus an agreement map across families. Applies nothing."},
+ {"ref":"mp-code-review","text":"Also reviews a finished diff, but along two fixed axes, standards conformance and spec fidelity, in two subagents that are never reranked against each other. It routes correctness bug hunting away to the built-in."},
+ {"ref":"mp-grilling","text":"Not a review at all. It runs before the code exists, interviewing in rounds until every settled decision is made. Facts go to subagents, decisions come to him."}],
+"have":"The built-in /code-review for correctness bugs in the diff, /codex:review for a second engine read, and /codex:adversarial-review for design and trade off pressure before anything touching auth, RLS, money, or migrations. All three are already mandated in his CLAUDE.md, and the Codex rescue agent has 95 recorded uses.",
+"verdict":"Keep grilling, drop both reviewers. The tooling audit found the adversarial review gap already closed. interrogate needs several model families addressable from one session, which Claude Code does not give him, and code-review duplicates the built-in plus /codex:review he already uses. grilling belongs to a different phase entirely, so it is not competing with either of them."},
+
+{"id":"o2","title":"Three front doors onto one interview","sev":"duplicate",
+"members":[
+ {"ref":"mp-grilling","text":"The primitive that does the work, model invocable, so it can fire on its own trigger phrases."},
+ {"ref":"mp-grill-with-docs","text":"One line wrapper calling grilling plus domain-modeling, so the same interview leaves a glossary and decision records behind."},
+ {"ref":"mp-grill-me","text":"One line wrapper calling grilling alone, for a conversation with no repo attached."}],
+"have":"/opsx:explore, an OpenSpec thinking partner mode for working through an idea before a change, plus plan mode. The upstream docs argue plan mode is actively wrong for this, because it primes the agent to rush toward a plan instead of staying in inquiry.",
+"verdict":"Keep grilling and grill-with-docs, drop grill-me. In a working directory the documented rule is that grill-with-docs is strictly better, since it runs the identical interview and leaves the paper trail he asks for at the end of every planning session. grill-me only earns a slot for a non code conversation with no repo, which is not where his work happens."},
+
+{"id":"o3","title":"Generating candidates and picking one","sev":"complementary",
+"members":[
+ {"ref":"ps-arena","text":"The mechanism. A rubric agreed first, N candidates in parallel each in its own worktree, each returning a mandatory rationale, a cross judge on a different model family, then the parent picks a base and grafts the best of the losers in."},
+ {"ref":"mp-prototype","text":"The artifact shape. One self contained double clickable file for a logic question, or three structurally different variants behind a URL parameter for an interface question, throwaway by construction, with the decision captured before the prototype is discarded."}],
+"have":"His own mockup pipeline, 36 variant files built from a build script and a parts directory, plus the artifact-design and babytuna-mockups local skills. All of them generate variants. None of them define a rubric or require a rationale per candidate.",
+"verdict":"Keep both, and let prototype output rules govern arena candidates. arena supplies what his mockup ritual lacks, a rubric agreed up front and a written rationale per candidate, and prototype supplies the constraint that fixes his worst delivery failure, one file he can double click, which he has had to demand by hand twice after being handed a blank page."},
+
+{"id":"o4","title":"Session continuity","sev":"complementary",
+"members":[
+ {"ref":"mp-handoff","text":"Writes the document at the boundary. One file, tailored to what the next session is for, referencing specs and diffs rather than restating them."},
+ {"ref":"ps-session-pickup","text":"Reads it. Inherits the trail as authoritative, reconstructs branch and worktree state, diffs done against pending, names the resume point, and re-verifies only the inherited claims."},
+ {"ref":"ps-recall","text":"The fallback for when nobody wrote a handoff. Mines his own recent transcripts and live git state, then returns a capsule, threads with status tags, problems, and one next move."}],
+"have":"16 handoff documents in docs/handoff, 135 memory files with a hand curated index, /compact and /clear, and 13 dated phase-state files in the Aptiva scope that are him retyping session state by hand at every boundary.",
+"verdict":"Keep all three, because they are three different moments. If the set has to shrink, cut recall, since it is the most expensive at roughly ten subagents and it only fires when the handoff step was skipped. The change worth making to handoff is his own request, a mistakes and dead ends section, plus pasting the document into chat rather than leaving a file path."},
+
+{"id":"o5","title":"Design before code","sev":"superseded",
+"members":[
+ {"ref":"ps-architect","text":"Sketches types and signatures, generates at least two structurally distinct designs through a candidate fan out, and by default proceeds to implementation with no checkpoint."},
+ {"ref":"mp-codebase-design","text":"Not a process. The vocabulary of deep modules, plus the deletion test and a parallel design pass that some other skill is supposed to drive."},
+ {"ref":"mp-grill-with-docs","text":"Reaches the same place by interview instead of by generation, and writes the glossary and decision records as it goes."}],
+"have":"/opsx:propose and /opsx:ff, which already produce proposal, design, and tasks, with 77 design documents on disk across 86 changes, plus the built-in Plan agent for step by step plans and architectural trade offs.",
+"verdict":"Keep grill-with-docs and drop the other two. The design artifact slot is genuinely occupied, 86 changes deep, and architect at six to twenty subagents would arrive without the two explanation skills it depends on. codebase-design has a documented misfire when used without a driver, and both of its drivers are dropped here."},
+
+{"id":"o6","title":"Designing a long unattended run","sev":"superseded",
+"members":[
+ {"ref":"ps-figure-it-out","text":"Builds a bespoke playbook, a falsifiable done predicate, one checkpoint, independently landable units, the verification harness built before the work, a hypothesis loop, and a decision log."},
+ {"ref":"mp-grilling","text":"Front loads the same thinking as questions to the human instead of as a generated plan, and stops when the decision frontier is empty."}],
+"have":"Five master plus workstream packs in docs/plans across 51 files, written before each fan out with per workstream file ownership contracts, which is the same format invented by hand and followed five times.",
+"verdict":"Drop figure-it-out and keep grilling. He already owns this format and the packs get used, whereas an unbounded run designer that gives every worker a worktree feeds the 90 worktrees and 202 branches he most wants cleaned up. The one part worth lifting is building the verification harness with a baseline before the work starts rather than after."},
+
+{"id":"o7","title":"Knowing what a change breaks","sev":"complementary",
+"members":[
+ {"ref":"ps-blast-radius","text":"Runs code. Names the one fact the change is safe because of, forces that fact up an evidence ladder to actually executed, and labels anything below that unproven."},
+ {"ref":"mp-code-review","text":"Reads code, along a standards axis and a spec axis, in two subagents that are never reranked together."}],
+"have":"The built-in /code-review at high effort, the built-in security-review, and /codex:review for a second engine pass on the same diff.",
+"verdict":"Keep blast-radius, drop code-review. Everything in his current stack is a reader, three separate readers of the same diff, and none of them run anything. blast-radius is the only candidate in either pack that ends in an executed script and its pasted output, which is the level of proof he is asking for when he says make sure your fixes do not break anything."},
+
+{"id":"o8","title":"The record of a run nobody watched","sev":"complementary",
+"members":[
+ {"ref":"ps-show-me-your-work","text":"Continuous. One row per decision as it happens with evidence and result, plus a mandatory audit of the log against the transcript and a different model family reviewing the trail."},
+ {"ref":"mp-handoff","text":"A single snapshot at the end, aimed at the next agent rather than at the reviewer."}],
+"have":"Nothing. The audit found no built-in equivalent, and his substitute is reading the final diff and then asking after the fact whether an independent review ran, which he did 37 times.",
+"verdict":"Keep both. They answer different questions, what happened during the run versus where the next session starts. show-me-your-work is the one that addresses his overnight mode directly, because a run he reviews in the morning currently leaves no trail at all."},
+
+{"id":"o9","title":"Turning sessions into durable rules","sev":"duplicate",
+"members":[
+ {"ref":"ps-automate-me","text":"Mines weeks of transcripts to build or refresh one personal mode skill describing how he works."},
+ {"ref":"ps-reflect","text":"Mines the session that just ended and routes each learning to a concrete edit on an existing skill, with a rule that anything a lint could enforce goes to a backlog instead of into more instruction text."},
+ {"ref":"mp-writing-for-agents","text":"Not a miner. The standard the resulting documents should be written against, covering context pointers, progressive disclosure, completion criteria, leading words, and pruning."}],
+"have":"The built-in init skill for CLAUDE.md, 135 memory files with a hand curated index, and 11 rule files, all maintained by hand and none of them portable across his three projects.",
+"verdict":"Keep automate-me and writing-for-agents, drop reflect. The first two of these mine the same transcripts for the same output at rank 6 against rank 20, so keep one, and automate-me is the one that fixes the portability gap by producing a single artifact that travels to all three projects. writing-for-agents sits underneath both."},
+
+{"id":"o10","title":"Proving it works","sev":"complementary",
+"members":[
+ {"ref":"ps-principle-prove-it-works","text":"After the fact. Check the real artifact, run the feature, and for delegated work trust the diff rather than the delegate summary."},
+ {"ref":"mp-tdd","text":"Before the fact. Write the failing test first, at a seam confirmed with the user before anything is written."}],
+"have":"npm run validate as a chained typecheck, lint, format, and test run, 4,935 Jest cases, a definition of done requiring regression tests for bug fixes, and a CLAUDE.md line that already says do not trust done.",
+"verdict":"Keep the principle, drop tdd. His gap is not test volume, it is verification of delegated work, since he fires 449 Agent invocations and cannot check most of them himself. The one idea worth taking from tdd, confirm the seam before writing the test, costs one line in a rule file."},
+
+{"id":"o11","title":"Rules that run instead of rules that are read","sev":"complementary",
+"members":[
+ {"ref":"ps-principle-encode-lessons-in-structure","text":"The stance. The second time you write the same instruction, build the mechanism instead, and pick the strongest rung available."},
+ {"ref":"mp-git-guardrails-claude-code","text":"One concrete mechanism, a pre-tool hook that blocks nine destructive git commands before they execute."},
+ {"ref":"mp-setup-pre-commit","text":"Another mechanism, a commit time hook running staged formatting, then typecheck, then the test suite."}],
+"have":"A CI validate chain that has failed 97 of its last 100 runs, no husky, no staged file config, no git hooks at all, no user defined hooks in any settings file, and a Codex stop review gate that is deliberately switched off.",
+"verdict":"Keep the principle and the git guardrails, drop the pre-commit setup. The guardrails hook would be the only enforcement mechanism running on his machine, which is worth more than its weakness as a grep. The pre-commit skill has the right diagnosis and the wrong hook, because running 4,935 tests on every commit gets disabled within a day. The version worth having is staged format plus typecheck, written directly."},
+
+{"id":"o12","title":"The cost of parallel work","sev":"complementary",
+"members":[
+ {"ref":"ps-principle-separate-before-serializing-shared-state","text":"Prevention at dispatch time. Eliminate the shared write target rather than telling agents to take turns, because instructions are not concurrency control."},
+ {"ref":"ps-principle-sequence-verifiable-units","text":"Prevention at delivery time. Small units that each end in a check, stacked so the sequence proves itself to a reviewer."},
+ {"ref":"mp-resolving-merge-conflicts","text":"Cleanup. Resolve each hunk by the intent recorded in the commit, pull request, and originating issue, never abort, then run the project own checks."}],
+"have":"AGENTS.md rules saying never have two agents edit one file, and one cohesive change is one branch and one pull request, both written down and both routinely overrun, plus rerere never enabled across 90 worktrees.",
+"verdict":"Keep all three, since they cover one problem at three moments. The measured cost justifies it, 268 merge commits out of 815 and 48 conflict commits, and the two principles are free. The gap the resolver leaves is his actual second question, why there were so many, which has to be answered separately."},
+
+{"id":"o13","title":"App level truth","sev":"complementary",
+"members":[
+ {"ref":"ps-create-verification-skill","text":"Writes a project local skill that launches and drives the real app, with a hard gate that it runs itself end to end once before being handed over."},
+ {"ref":"ps-maintain-verification-skill","text":"Keeps that skill and its feature map honest, one subagent per feature file plus a live pass driven by the coordinator alone."},
+ {"ref":"mp-prototype","text":"Answers a design question with a throwaway artifact. Not a regression check and never intended as one."},
+ {"ref":"mp-tdd","text":"Works at a unit seam, well below the level where his reported bugs actually live."}],
+"have":"The built-in run skill, which already looks for exactly this kind of project skill before falling back to guessing, 18 hand maintained dev server launch entries, two end to end harness scripts he wrote, and 2,030 simulator control calls all driven by hand.",
+"verdict":"Keep create-verification-skill, defer its maintenance half, drop tdd. Nail It has 4,178 Jest cases and no end to end coverage at all, so unit tests are not the missing layer, driving the app is. The generated skill also plugs straight into the built-in run skill, which makes it the cheapest way to close his single most repeated doubt about whether he is looking at the current build."},
+
+{"id":"o14","title":"Explaining things to a non expert","sev":"complementary",
+"members":[
+ {"ref":"mp-teach","text":"Heavyweight. A dedicated workspace, HTML lessons, learning records, and spaced retrieval across many sessions."},
+ {"ref":"mp-wait-what","text":"One sentence. Re-pitch the message that just failed to land, in plain constrained English, using the project own vocabulary."}],
+"have":"Nothing. His current recovery is to ask again in different words, or to re-send the same prompt verbatim, which he did 31 times across 23 distinct prompts.",
+"verdict":"Keep wait-what, move teach to its own repo. wait-what fires at the exact moment his seven explanation calibration turns happen and costs nothing, while teach demands a directory per topic and would be aimed at git and deploy concepts rather than at the project he is working in."},
+
+{"id":"o15","title":"Fan out","sev":"superseded",
+"members":[
+ {"ref":"ps-swarm","text":"N workers over declared slices or race arms, each in its own writable output, returning pass, issues, or blocked, aggregated into one table."},
+ {"ref":"ps-arena","text":"Same brief to every worker, then base selection and grafting rather than aggregation."},
+ {"ref":"ps-architect","text":"Design fan out, nested inside a much larger composite that also calls two explanation skills."}],
+"have":"The Agent tool with worktree and remote isolation, used 449 times, plus 151 SendMessage and 37 TaskStop calls, and a CLAUDE.md that already specifies two to four agents with per agent ownership contracts.",
+"verdict":"Keep arena, drop swarm and architect. The primitive is built in and he uses it heavily, so what he is short of is not the ability to fan out but a reason to prefer one result over another, which is arena job. swarm cloud default does not exist on his machine, and its genuinely useful part is the report contract, one compact table with raw worker dumps forbidden, which belongs in his agent briefs."},
+
+{"id":"o16","title":"Worktree and branch sprawl","sev":"complementary",
+"members":[
+ {"ref":"ps-worktree-cleanup","text":"The cleanup mechanism, with the safety gates that make deleting user state acceptable."},
+ {"ref":"ps-principle-separate-before-serializing-shared-state","text":"The prevention, applied when the fan out is planned rather than after it has landed."}],
+"have":"Eight lines of AGENTS.md preconditions that forbid bulk cleanup by age, path name, closed PR state, or stale remote reference, with no mechanism that satisfies them, which is why the backlog reached 90 worktrees and 202 local branches.",
+"verdict":"Keep both, and put the cleanup playbook in the ops group. The rule and the mechanism have to arrive together, because the rule on its own is what produced the backlog, and the mechanism on its own is what the rule was written to protect against."},
+
+{"id":"o17","title":"Prose taste","sev":"complementary",
+"members":[
+ {"ref":"ps-unslop","text":"31 rules against machine sounding writing, with hard bans on em dashes, mid sentence colons, title case headings, and decorative emoji, applied to every prose surface including the reply itself."},
+ {"ref":"mp-writing-for-agents","text":"A different target. Not how prose sounds but whether an agent can act on the document, covering pointers, disclosure, completion criteria, and pruning."}],
+"have":"His david-design-taste memory note, which already records no monospace or uppercase kickers, minimal black and white, colour only as status, plus AGENTS.md documentation rules against a chronological diary and competing summaries.",
+"verdict":"Keep both, they overlap less than they look. unslop governs the surface a human reads, writing-for-agents governs the surface a model reads. The one adjustment worth making is switching unslop to explicit invocation, since its own description says it must always apply, which makes it a permanent tax on every turn."},
+
+{"id":"o18","title":"Debugging","sev":"complementary",
+"members":[
+ {"ref":"mp-diagnosing-bugs","text":"The front half he currently skips. Build a red capable command first, minimise the reproduction, and write three to five ranked falsifiable hypotheses before testing any of them."},
+ {"ref":"ps-blast-radius","text":"The other direction. Not why is this broken, but what else does this change touch, proven by running something rather than by arguing."}],
+"have":"/codex:rescue with 95 recorded uses, plus a CLAUDE.md rule routing anything Claude has failed at twice to a second engine, against 57 of his own bug reports that always start at the symptom and never at a hypothesis.",
+"verdict":"Keep both. His pipeline escalates a stuck bug to another engine, which is a good last resort and a poor first step, because neither engine is required to reproduce anything before proposing a fix. The hard gate, no red capable command means no diagnosis, is the piece nothing in his stack enforces today."},
+
+{"id":"o19","title":"Domain vocabulary","sev":"complementary",
+"members":[
+ {"ref":"mp-domain-modeling","text":"Writes a glossary that is deliberately free of implementation detail, plus short decision records, both created the moment a term resolves."},
+ {"ref":"mp-wait-what","text":"Consumes that vocabulary when an explanation fails to land, which is the only thing it needs a glossary for."}],
+"have":"18 OpenSpec capability specs and four architecture documents, all of which describe current state rather than vocabulary, plus an AGENTS.md invariant preserving jobs-as-projects, which is a naming problem recorded as a compatibility rule.",
+"verdict":"Keep both. The glossary is a missing layer rather than a duplicate of OpenSpec, since jobId outnumbers projectId 2,065 to 844 in a product whose users say projects, and the cost has already been paid once in an alias layer, a never rename rule, and a remediation change."},
+
+{"id":"o20","title":"Steps only he can perform","sev":"complementary",
+"members":[
+ {"ref":"mp-wizard","text":"Generates a verified bash script for the stages only he can perform, with the exact link, clicks, and variable per stage."},
+ {"ref":"mp-handoff","text":"Hands the rest of the work to the next agent, which is the other half of the same split."}],
+"have":"Nothing. He asks for the commands 40 times across both engines and pastes the resulting failure 13 times, and the human gate itself is written into his CLAUDE.md, so it is not going away.",
+"verdict":"Keep both. The split he already makes by hand, the machine does what it can and hands him the rest, currently produces a chat message he has to transcribe into a terminal. A verified script with a per stage explanation is that same split with the transcription step removed."}
+]
+</script>
+
+<script type="application/json" id="haveData">
+[
+{"group":"Built into Claude Code","items":[
+"/code-review, correctness bugs in a diff at five effort levels, with comment and fix modes. The Pocock code-review collides with this by name.",
+"security-review, a security pass over the pending branch changes. Neither pack has any security skill at all.",
+"simplify, reuse and simplification cleanups applied to the working tree.",
+"run, launches and drives the project app, and it already looks for a project local skill before falling back to guessing, which is exactly what create-verification-skill generates.",
+"The Agent tool with worktree and remote isolation, plus Explore, Plan, and general-purpose subagent types. 449 invocations recorded.",
+"init and update-config for CLAUDE.md and settings.json."]},
+{"group":"Codex plugin, installed and heavily used","items":[
+"/codex:review, a read only second engine review of the working tree or a branch diff.",
+"/codex:adversarial-review, pressure tests design choices and trade offs rather than line quality, mandated before anything touching auth, RLS, money, or migrations.",
+"/codex:rescue, delegates stuck investigation or repair to Codex. 95 recorded uses.",
+"/codex:transfer, status, result, cancel, plus three session hooks. The stop time review gate exists and is switched off by written policy."]},
+{"group":"OpenSpec, installed per repo","items":[
+"Ten commands, opsx new, propose, ff, continue, explore, apply, verify, sync, archive, bulk-archive.",
+"86 active change folders against 6 archived, 1,179 checked task boxes against 64 unchecked. The propose half of the ritual survived and the close-out half did not.",
+"18 capability specs written in RFC-2119 plus Gherkin, which is already a rigorous machine checkable ticket format."]},
+{"group":"Built by hand","items":[
+"The luna-terra slash command and its scoreboard, an A/B model experiment with objective acceptance criteria, a three rung escalation ladder, and 50 graded attempt rows. Published as basically-free-workers.",
+"Two token telemetry dashboards, one per vendor, mining the raw session logs.",
+"Five master plus workstream plan packs across 51 files, and 21 handoff documents.",
+"135 memory files across five project scopes, indexed by hand into 14 named sections.",
+"11 rule files, roughly 350 lines, one root guide plus nine scoped AGENTS.md files.",
+"Two end to end harness scripts, tests for his own build tooling, and 18 dev server launch entries pinned to different worktrees.",
+"npm run validate, and a CI job with a committed bundle drift guard."]},
+{"group":"Verified absent","items":[
+"No global user memory file, so every preference is trapped in one project scope and the same lesson has been learned three times.",
+"No user defined hooks in any settings file, and no pre-commit hook of any kind.",
+"No custom subagent definitions, despite a CLAUDE.md that is substantially an orchestration manual.",
+"No authored skills before this repo. The global skills directory was empty.",
+"No decision log, no glossary, no statusline, no output styles."]}
+]
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORE_KEY = "davidSkillsReview.v1";
+  var SKILLS = JSON.parse(document.getElementById("skillData").textContent);
+  var OVERLAPS = JSON.parse(document.getElementById("overlapData").textContent);
+  var HAVE = JSON.parse(document.getElementById("haveData").textContent);
+
+  var byId = {};
+  SKILLS.forEach(function (s) { byId[s.id] = s; s.clusters = []; });
+  OVERLAPS.forEach(function (o) {
+    o.members.forEach(function (m) {
+      var s = byId[m.ref];
+      if (s) { s.clusters.push(o.id); }
+    });
+  });
+
+  var COST_ORDER = { "Cheap": 0, "Medium": 1, "Expensive": 2 };
+  function costRank(s) {
+    var c = s.cost.toLowerCase();
+    if (c.indexOf("expensive") === 0 || c.indexOf("expensive") > -1 && c.indexOf("cheap") === -1 && c.indexOf("medium") === -1) return 2;
+    if (c.indexOf("cheap") === 0) return 0;
+    if (c.indexOf("medium") === 0) return 1;
+    if (c.indexOf("expensive") > -1) return 2;
+    return 1;
+  }
+
+  var DEC_ORDER = { keep: 0, move: 1, drop: 2 };
+  var DEC_LABEL = { keep: "Keep", move: "Move", drop: "Drop" };
+  var TARGETS = [
+    { v: "", t: "Pick a target" },
+    { v: "david-core", t: "to david-core" },
+    { v: "david-ops", t: "to david-ops" },
+    { v: "project-local", t: "to project-local" },
+    { v: "other", t: "other" }
+  ];
+
+  var state = load();
+
+  function load() {
+    var raw = null;
+    try { raw = window.localStorage.getItem(STORE_KEY); } catch (e) { raw = null; }
+    var stored = {};
+    if (raw) { try { stored = JSON.parse(raw) || {}; } catch (e) { stored = {}; } }
+    var out = {};
+    SKILLS.forEach(function (s) {
+      var d = stored[s.id] || {};
+      out[s.id] = {
+        decision: (d.decision === "keep" || d.decision === "move" || d.decision === "drop") ? d.decision : s.rec,
+        target: typeof d.target === "string" ? d.target : (s.target || ""),
+        note: typeof d.note === "string" ? d.note : ""
+      };
+    });
+    return out;
+  }
+
+  function save() {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* file:// private mode */ }
+  }
+
+  function differs(s) {
+    var st = state[s.id];
+    if (st.decision !== s.rec) return true;
+    if (s.rec === "move" && st.target !== (s.target || "")) return true;
+    return false;
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  }
+
+  function clusterTitle(id) {
+    for (var i = 0; i < OVERLAPS.length; i++) { if (OVERLAPS[i].id === id) return OVERLAPS[i].title; }
+    return id;
+  }
+
+  function jump(id) {
+    var node = document.getElementById(id);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+    node.classList.add("flash");
+    window.setTimeout(function () { node.classList.remove("flash"); }, 1600);
+  }
+
+  function buildCard(s) {
+    var st = state[s.id];
+    var card = el("article", "card");
+    card.id = "skill-" + s.id;
+    card.setAttribute("data-pack", s.pack);
+    card.setAttribute("data-tier", String(s.tier));
+    card.setAttribute("data-trigger", s.trigger);
+
+    var head = el("div", "chead");
+    head.appendChild(el("h3", null, s.name));
+    head.appendChild(el("span", "rankline", (s.pack === "pstack" ? "pstack" : "Pocock") + ", rank " + s.rank));
+    var chips = el("div", "chips");
+    chips.appendChild(el("span", "chip", "tier " + s.tier));
+    chips.appendChild(el("span", "chip", s.trigger === "auto" ? "auto trigger" : "explicit trigger"));
+    chips.appendChild(el("span", "chip", s.cost));
+    head.appendChild(chips);
+    card.appendChild(head);
+
+    card.appendChild(el("p", "summary", s.summary));
+
+    card.appendChild(rowOf("Why it fits", s.fit));
+    card.appendChild(rowOf("Caveats", s.caveat));
+
+    var orow = el("div", "row");
+    orow.appendChild(el("span", "lbl", "Overlaps with"));
+    var op = el("p", null);
+    if (!s.clusters.length) {
+      op.textContent = "Nothing else in this set.";
+    } else {
+      var seen = {};
+      var names = [];
+      s.clusters.forEach(function (cid) {
+        OVERLAPS.forEach(function (o) {
+          if (o.id !== cid) return;
+          o.members.forEach(function (m) {
+            if (m.ref === s.id || seen[m.ref] || !byId[m.ref]) return;
+            seen[m.ref] = true;
+            names.push({ ref: m.ref, name: byId[m.ref].name });
+          });
+        });
+      });
+      names.forEach(function (n, i) {
+        if (i) op.appendChild(document.createTextNode(", "));
+        var a = el("a", null, n.name);
+        a.href = "#skill-" + n.ref;
+        a.addEventListener("click", function (ev) { ev.preventDefault(); jump("skill-" + n.ref); });
+        op.appendChild(a);
+      });
+      op.appendChild(document.createTextNode(". In "));
+      s.clusters.forEach(function (cid, i) {
+        if (i) op.appendChild(document.createTextNode(", "));
+        var a = el("a", null, clusterTitle(cid).toLowerCase());
+        a.href = "#ov-" + cid;
+        a.addEventListener("click", function (ev) { ev.preventDefault(); jump("ov-" + cid); });
+        op.appendChild(a);
+      });
+      op.appendChild(document.createTextNode("."));
+    }
+    orow.appendChild(op);
+    card.appendChild(orow);
+
+    var rec = el("div", "rec");
+    rec.appendChild(el("span", "recTag " + s.rec, "Recommended: " + DEC_LABEL[s.rec] + (s.rec === "move" && s.target ? " to " + s.target : "") + "."));
+    rec.appendChild(document.createTextNode(" " + s.recWhy));
+    card.appendChild(rec);
+
+    var decide = el("div", "decide");
+    var seg = el("div", "seg");
+    ["keep", "move", "drop"].forEach(function (d) {
+      var b = el("button", d, DEC_LABEL[d]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", st.decision === d ? "true" : "false");
+      b.addEventListener("click", function () {
+        state[s.id].decision = d;
+        if (d === "move" && !state[s.id].target) state[s.id].target = s.rec === "move" ? (s.target || "") : "";
+        save();
+        refreshCard(s);
+        refreshTallies();
+        applyFilters();
+      });
+      seg.appendChild(b);
+    });
+    decide.appendChild(seg);
+
+    var sel = el("select", "target");
+    TARGETS.forEach(function (t) {
+      var o = el("option", null, t.t);
+      o.value = t.v;
+      sel.appendChild(o);
+    });
+    sel.value = st.target || "";
+    sel.addEventListener("change", function () {
+      state[s.id].target = sel.value;
+      save();
+      refreshCard(s);
+      refreshTallies();
+    });
+    decide.appendChild(sel);
+
+    decide.appendChild(el("span", "diff", "changed from recommended"));
+
+    var note = el("input", "note");
+    note.type = "text";
+    note.placeholder = "Note";
+    note.value = st.note || "";
+    note.addEventListener("input", function () {
+      state[s.id].note = note.value;
+      save();
+    });
+    decide.appendChild(note);
+
+    card.appendChild(decide);
+    card._seg = seg;
+    card._sel = sel;
+    card._note = note;
+    return card;
+  }
+
+  function rowOf(label, text) {
+    var r = el("div", "row");
+    r.appendChild(el("span", "lbl", label));
+    r.appendChild(el("p", null, text));
+    return r;
+  }
+
+  var cards = {};
+
+  function refreshCard(s) {
+    var card = cards[s.id];
+    if (!card) return;
+    var st = state[s.id];
+    var btns = card._seg.getElementsByTagName("button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", btns[i].className === st.decision ? "true" : "false");
+    }
+    card._sel.style.display = st.decision === "move" ? "" : "none";
+    card._sel.value = st.target || "";
+    card._note.value = st.note || "";
+    card.setAttribute("data-decision", st.decision);
+    card.setAttribute("data-differs", differs(s) ? "1" : "0");
+  }
+
+  function refreshTallies() {
+    var k = 0, m = 0, d = 0, diff = 0;
+    SKILLS.forEach(function (s) {
+      var dec = state[s.id].decision;
+      if (dec === "keep") k++; else if (dec === "move") m++; else d++;
+      if (differs(s)) diff++;
+    });
+    document.getElementById("tKeep").textContent = String(k);
+    document.getElementById("tMove").textContent = String(m);
+    document.getElementById("tDrop").textContent = String(d);
+    document.getElementById("tDiff").textContent = String(diff);
+  }
+
+  function buildOverlap(o) {
+    var c = el("div", "ocard");
+    c.id = "ov-" + o.id;
+    var head = el("div", "ohead");
+    head.appendChild(el("h3", null, o.title));
+    var sevText = o.sev === "duplicate" ? "Duplicate, pick one"
+      : o.sev === "superseded" ? "Superseded by existing setup"
+      : "Complementary, keep both";
+    head.appendChild(el("span", "sev " + o.sev, sevText));
+    c.appendChild(head);
+
+    var cols = el("div", "cols");
+    o.members.forEach(function (m) {
+      var col = el("div", "col");
+      var cn = el("div", "colname");
+      var s = byId[m.ref];
+      var a = el("a", null, s ? s.name : m.ref);
+      a.href = "#skill-" + m.ref;
+      a.addEventListener("click", function (ev) { ev.preventDefault(); jump("skill-" + m.ref); });
+      cn.appendChild(a);
+      if (s) {
+        cn.appendChild(document.createTextNode(" "));
+        var chip = el("span", "chip", s.pack === "pstack" ? "pstack" : "Pocock");
+        cn.appendChild(chip);
+      }
+      col.appendChild(cn);
+      col.appendChild(el("p", null, m.text));
+      cols.appendChild(col);
+    });
+    var have = el("div", "col have");
+    var hn = el("div", "colname", "Already have");
+    have.appendChild(hn);
+    have.appendChild(el("p", null, o.have));
+    cols.appendChild(have);
+    c.appendChild(cols);
+
+    var v = el("div", "verdict");
+    v.appendChild(el("span", "vl", "Recommendation"));
+    v.appendChild(document.createTextNode(o.verdict));
+    c.appendChild(v);
+    return c;
+  }
+
+  function buildHave() {
+    var wrap = document.getElementById("haveBody");
+    HAVE.forEach(function (g) {
+      var box = el("div", "ocard");
+      box.appendChild(el("h3", null, g.group));
+      var ul = el("ul", "plain");
+      g.items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+      box.appendChild(ul);
+      wrap.appendChild(box);
+    });
+  }
+
+  function sortedSkills(pack) {
+    var arr = SKILLS.filter(function (s) { return s.pack === pack; });
+    var mode = document.getElementById("fSort").value;
+    arr.sort(function (a, b) {
+      if (mode === "name") return a.name < b.name ? -1 : a.name > b.name ? 1 : 0;
+      if (mode === "decision") {
+        var d = DEC_ORDER[state[a.id].decision] - DEC_ORDER[state[b.id].decision];
+        return d !== 0 ? d : a.rank - b.rank;
+      }
+      if (mode === "cost") {
+        var c = costRank(a) - costRank(b);
+        return c !== 0 ? c : a.rank - b.rank;
+      }
+      return a.rank - b.rank;
+    });
+    return arr;
+  }
+
+  function render() {
+    ["pstack", "pocock"].forEach(function (pack) {
+      var host = document.getElementById(pack === "pstack" ? "listPstack" : "listPocock");
+      host.textContent = "";
+      sortedSkills(pack).forEach(function (s) {
+        var card = cards[s.id];
+        if (!card) { card = buildCard(s); cards[s.id] = card; }
+        host.appendChild(card);
+        refreshCard(s);
+      });
+    });
+    refreshTallies();
+    applyFilters();
+  }
+
+  function applyFilters() {
+    var fp = document.getElementById("fPack").value;
+    var ft = document.getElementById("fTier").value;
+    var fg = document.getElementById("fTrig").value;
+    var fd = document.getElementById("fDec").value;
+    var q = document.getElementById("q").value.trim().toLowerCase();
+    var shown = { pstack: 0, pocock: 0 };
+
+    SKILLS.forEach(function (s) {
+      var card = cards[s.id];
+      if (!card) return;
+      var st = state[s.id];
+      var ok = true;
+      if (fp && s.pack !== fp) ok = false;
+      if (ok && ft && String(s.tier) !== ft) ok = false;
+      if (ok && fg && s.trigger !== fg) ok = false;
+      if (ok && fd) {
+        if (fd === "__diff") { if (!differs(s)) ok = false; }
+        else if (st.decision !== fd) ok = false;
+      }
+      if (ok && q) {
+        var hay = (s.name + " " + s.summary + " " + s.fit + " " + s.caveat + " " + s.recWhy + " " + (st.note || "")).toLowerCase();
+        if (hay.indexOf(q) === -1) ok = false;
+      }
+      card.style.display = ok ? "" : "none";
+      if (ok) shown[s.pack]++;
+    });
+
+    document.getElementById("pstack").style.display = (fp === "pocock") ? "none" : "";
+    document.getElementById("pocock").style.display = (fp === "pstack") ? "none" : "";
+    document.getElementById("emptyPstack").style.display = shown.pstack ? "none" : "";
+    document.getElementById("emptyPocock").style.display = shown.pocock ? "none" : "";
+    document.getElementById("visCount").textContent = (shown.pstack + shown.pocock) + " of 41 shown";
+  }
+
+  function esc(t) { return String(t || "").replace(/\|/g, "\\|").replace(/\n/g, " "); }
+
+  function markdown() {
+    var lines = [];
+    lines.push("# Skills review decisions");
+    lines.push("");
+    var k = 0, m = 0, d = 0;
+    SKILLS.forEach(function (s) {
+      var dec = state[s.id].decision;
+      if (dec === "keep") k++; else if (dec === "move") m++; else d++;
+    });
+    lines.push("Keep " + k + ", Move " + m + ", Drop " + d + ", out of 41.");
+    lines.push("");
+    lines.push("| Skill | Pack | Rank | Tier | Decision | Move target | Recommended | Note |");
+    lines.push("| --- | --- | --- | --- | --- | --- | --- | --- |");
+    ["pstack", "pocock"].forEach(function (pack) {
+      SKILLS.filter(function (s) { return s.pack === pack; })
+        .sort(function (a, b) { return a.rank - b.rank; })
+        .forEach(function (s) {
+          var st = state[s.id];
+          lines.push("| " + esc(s.name) + " | " + (s.pack === "pstack" ? "pstack" : "pocock") +
+            " | " + s.rank + " | " + s.tier + " | " + DEC_LABEL[st.decision] +
+            " | " + (st.decision === "move" ? esc(st.target || "unset") : "") +
+            " | " + DEC_LABEL[s.rec] + (s.rec === "move" && s.target ? " " + s.target : "") +
+            " | " + esc(st.note) + " |");
+        });
+    });
+    lines.push("");
+    lines.push("## Changed from the recommendation");
+    lines.push("");
+    var any = false;
+    SKILLS.forEach(function (s) {
+      if (!differs(s)) return;
+      any = true;
+      var st = state[s.id];
+      lines.push("- " + s.name + ": " + DEC_LABEL[s.rec] + " recommended, " + DEC_LABEL[st.decision] +
+        (st.decision === "move" ? " to " + (st.target || "unset") : "") + " chosen." + (st.note ? " Note: " + st.note : ""));
+    });
+    if (!any) lines.push("- None. Every decision matches the recommendation.");
+    return lines.join("\n");
+  }
+
+  function jsonOut() {
+    var out = SKILLS.map(function (s) {
+      var st = state[s.id];
+      return {
+        id: s.id, name: s.name, pack: s.pack, rank: s.rank, tier: s.tier,
+        trigger: s.trigger, recommended: s.rec, recommendedTarget: s.target || "",
+        decision: st.decision, moveTarget: st.decision === "move" ? (st.target || "") : "",
+        note: st.note || ""
+      };
+    });
+    return JSON.stringify({ exportedAt: new Date().toISOString(), decisions: out }, null, 2);
+  }
+
+  function showExport(text, label) {
+    var panel = document.getElementById("exportPanel");
+    var ta = document.getElementById("exportText");
+    var msg = document.getElementById("exportMsg");
+    panel.style.display = "";
+    ta.value = text;
+    ta.focus();
+    ta.select();
+    msg.textContent = label + " ready. Copying to clipboard.";
+    var done = function (ok) {
+      msg.textContent = ok
+        ? label + " copied to the clipboard, and shown above."
+        : label + " is in the box above. Clipboard access is blocked on local files, so select all and copy.";
+    };
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (e) { copied = false; }
+    if (copied) { done(true); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else {
+      done(false);
+    }
+  }
+
+  document.getElementById("btnMd").addEventListener("click", function () { showExport(markdown(), "Markdown table"); });
+  document.getElementById("btnJson").addEventListener("click", function () { showExport(jsonOut(), "JSON"); });
+  document.getElementById("btnReset").addEventListener("click", function () {
+    if (!window.confirm("Reset all 41 decisions and notes back to the recommended defaults? This cannot be undone.")) return;
+    try { window.localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ }
+    state = load();
+    SKILLS.forEach(refreshCard);
+    refreshTallies();
+    applyFilters();
+    document.getElementById("exportPanel").style.display = "none";
+  });
+
+  ["fPack", "fTier", "fTrig", "fDec"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", applyFilters);
+  });
+  document.getElementById("fSort").addEventListener("change", render);
+  document.getElementById("q").addEventListener("input", applyFilters);
+
+  var ovHost = document.getElementById("listOverlaps");
+  OVERLAPS.forEach(function (o) { ovHost.appendChild(buildOverlap(o)); });
+  buildHave();
+  render();
+})();
+</script>
+</body>
+</html>

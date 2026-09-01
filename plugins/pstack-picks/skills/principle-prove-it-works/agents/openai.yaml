@@ -1,0 +1,4 @@
+interface:
+  display_name: "Principle: Prove It Works"
+  short_description: >-
+    Verify against the real artifact before declaring done. Not a proxy, not a self-report, not 'it compiles'.

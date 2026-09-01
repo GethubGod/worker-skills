@@ -1,0 +1,4 @@
+interface:
+  display_name: "Figure It Out"
+  short_description: >-
+    Design an auditable playbook for a large migration or multi-part change: falsifiable done predicate, hypothesis loop, decision trail.

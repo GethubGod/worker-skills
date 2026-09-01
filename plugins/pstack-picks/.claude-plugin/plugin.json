@@ -1,0 +1,6 @@
+{
+  "name": "pstack-picks",
+  "version": "0.1.0",
+  "description": "Twenty ranked skills from poteto's pstack, retargeted from Cursor to Claude Code, Codex, and T3 Code. Orchestration, verification, worktree hygiene, and unslop.",
+  "author": { "name": "GethubGod" }
+}

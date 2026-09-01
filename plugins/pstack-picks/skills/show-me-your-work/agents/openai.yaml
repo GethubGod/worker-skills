@@ -1,0 +1,4 @@
+interface:
+  display_name: "Show Me Your Work"
+  short_description: >-
+    Keep a reviewable TSV decision trail for long or unattended runs, audit it against the transcript, and have a second engine review it.

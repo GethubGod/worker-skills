@@ -1,0 +1,24 @@
+{
+  "name": "david-skills",
+  "owner": { "name": "GethubGod" },
+  "metadata": {
+    "description": "David's curated agent skills: top picks from pstack (poteto) and Matt Pocock's skills, ported for Claude Code, Codex, and T3 Code.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "pstack-picks",
+      "description": "Top 20 pstack skills (orchestration, verification, unslop, worktree hygiene), retargeted from Cursor to Claude Code.",
+      "version": "0.1.0",
+      "author": { "name": "GethubGod" },
+      "source": "./plugins/pstack-picks"
+    },
+    {
+      "name": "pocock-picks",
+      "description": "Top 20 Matt Pocock skills (wizard, guardrails, shoehorn, diagnosing-bugs, domain-modeling, grilling), vendored as editable copies.",
+      "version": "0.1.0",
+      "author": { "name": "GethubGod" },
+      "source": "./plugins/pocock-picks"
+    }
+  ]
+}
