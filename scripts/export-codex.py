@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Build a Codex-clean copy of this marketplace under build/codex/.
 
-Codex reads the same .claude-plugin manifests as Claude Code, but its plugin
-validator rejects `disable-model-invocation` and any frontmatter key outside
-{name, description, license, allowed-tools, metadata}. It also cannot read
-Claude transcripts under ~/.claude/projects, and has no plugin namespace, so
-`pstack-picks:foo` references must become bare `foo`.
+Only needed for the standalone ~/.codex/skills/ route. The plugin marketplace
+route in the README is simpler and is verified working: Codex reads this repo's
+.claude-plugin manifests directly from GitHub, tolerates the
+`disable-model-invocation` frontmatter key, and honors
+`policy.allow_implicit_invocation` in agents/openai.yaml.
+
+Use this script when you want skills as loose directories rather than a plugin.
+It strips frontmatter Codex does not use, and rewrites `pstack-picks:foo`
+namespace references to bare `foo`, since the standalone route has no namespace.
 
 This script never touches the source tree. It writes a transformed copy to
 build/codex/ that you register with:

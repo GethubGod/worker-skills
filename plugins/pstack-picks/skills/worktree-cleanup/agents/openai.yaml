@@ -2,3 +2,5 @@ interface:
   display_name: "Worktree Cleanup"
   short_description: >-
     Audit git worktrees and stale simulators, then prune only the ones proven unused. Uncommitted and in-use worktrees are held back.
+policy:
+  allow_implicit_invocation: false

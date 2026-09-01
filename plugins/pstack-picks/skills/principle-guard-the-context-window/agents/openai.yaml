@@ -2,3 +2,5 @@ interface:
   display_name: "Principle: Guard the Context Window"
   short_description: >-
     Route bulk payloads to subagents and keep summaries in the main thread. Context spent inside a session cannot be reclaimed.
+policy:
+  allow_implicit_invocation: false

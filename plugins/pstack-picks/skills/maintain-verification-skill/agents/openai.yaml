@@ -2,3 +2,5 @@ interface:
   display_name: "Maintain Verification Skill"
   short_description: >-
     Upkeep pass that keeps a project's verification skill and feature map honest, ending in clean, changed, or blocked.
+policy:
+  allow_implicit_invocation: false

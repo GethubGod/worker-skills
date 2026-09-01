@@ -2,3 +2,5 @@ interface:
   display_name: "Automate Me"
   short_description: >-
     Mine your own transcripts and interview you, then draft or revise a personal -mode skill agents will follow.
+policy:
+  allow_implicit_invocation: false

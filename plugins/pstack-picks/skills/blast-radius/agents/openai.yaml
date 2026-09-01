@@ -2,3 +2,5 @@ interface:
   display_name: "Blast Radius"
   short_description: >-
     Find what a change breaks beyond the diff and prove the one fact it is safe because of by running real code.
+policy:
+  allow_implicit_invocation: false

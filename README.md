@@ -32,18 +32,24 @@ Install only what you want. The three plugins are independent, and `luna-terra` 
 
 ### Codex
 
-Codex reads this repository's `.claude-plugin` manifests directly, but rejects `disable-model-invocation` in frontmatter and cannot read Claude transcripts. Build a Codex-clean copy first:
+Codex reads this repository's `.claude-plugin` manifests directly, so it installs from the same GitHub URL (verified on Codex CLI 0.151.0):
 
 ```bash
-git clone https://github.com/GethubGod/worker-skills.git
-cd worker-skills
-scripts/export-codex.py
-codex plugin marketplace add "$PWD/build/codex"
+codex plugin marketplace add https://github.com/GethubGod/worker-skills.git
 codex plugin add pstack-picks@worker-skills
 codex plugin add pocock-picks@worker-skills
+codex plugin add luna-terra@worker-skills
+codex plugin list --marketplace worker-skills
 ```
 
-Start a new Codex thread afterwards. Seven skills are excluded from the export by default because they cannot work there; `scripts/export-codex.py --all` includes them anyway. The list and reasons are at the top of the script.
+Start a **new Codex thread** afterwards; it only picks up skills on a fresh session.
+
+Two differences from Claude Code, both verified by probing a live session:
+
+- Model visibility is controlled by `agents/openai.yaml` (`policy.allow_implicit_invocation: false`), not by the `disable-model-invocation` frontmatter that Claude Code reads. Every skill in this repository carries both, so the typed-only skills stay typed-only in Codex too.
+- Seven skills cannot work in Codex regardless: `recall`, `session-pickup`, `show-me-your-work`, `automate-me`, and `reflect` read Claude transcripts under `~/.claude/projects`, `interrogate` needs a second model family, and `git-guardrails-claude-code` writes a Claude Code hook. They install without error but will not do anything useful. `docs/COMPATIBILITY.md` has the per-skill table.
+
+`scripts/export-codex.py` builds a stripped copy under `build/codex/` for the older standalone `~/.codex/skills/` route. The marketplace route above is simpler and is what you want.
 
 ### Luna+Terra without the plugin system
 

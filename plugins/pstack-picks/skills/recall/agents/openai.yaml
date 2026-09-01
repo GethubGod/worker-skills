@@ -2,3 +2,5 @@ interface:
   display_name: "Recall"
   short_description: >-
     Reconstruct recent working context from your own transcripts, live git state, and the shared record, then hand back a tight brief.
+policy:
+  allow_implicit_invocation: false

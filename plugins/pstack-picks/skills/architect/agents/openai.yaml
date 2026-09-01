@@ -2,3 +2,5 @@ interface:
   display_name: "Architect"
   short_description: >-
     Sketch types, signatures, and module boundaries before code, then implement against the sketch and scrap it if it proves wrong.
+policy:
+  allow_implicit_invocation: false

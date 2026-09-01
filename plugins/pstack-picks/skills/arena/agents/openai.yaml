@@ -2,3 +2,5 @@ interface:
   display_name: "Arena"
   short_description: >-
     Fan out N parallel candidates at one task, cross-judge them, pick a base, and graft the best of the losers into it.
+policy:
+  allow_implicit_invocation: false

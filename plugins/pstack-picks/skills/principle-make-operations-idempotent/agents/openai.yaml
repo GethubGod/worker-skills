@@ -2,3 +2,5 @@ interface:
   display_name: "Principle: Make Operations Idempotent"
   short_description: >-
     Design commands and loops to converge to the same end state regardless of crashes, restarts, retries, or partial prior runs.
+policy:
+  allow_implicit_invocation: false
