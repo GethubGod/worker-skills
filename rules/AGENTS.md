@@ -36,7 +36,7 @@ These apply in every repo. Each project's AGENTS.md adds repo-specific commands,
 | End-to-end testing of the integrated build: simulator runs by UDID, E2E suites, reproduce then verify, regression sweeps | Luna (`gpt-5.6-luna`) | max (fall back to xhigh if rejected) |
 | Adversarial review of Claude's work | Sol | xhigh |
 
-- Claude (Opus) is the other vendor. When I run you alongside Claude, the API or data contract is agreed first, each side owns its own files, and each side reviews the other's diff before anything is called done.
+- Claude (Opus) is the other vendor. When I run you alongside Claude, the API or data contract is agreed first and each side owns its own files. Cross-vendor review of the other side's diff is opt-in: it happens when I ask for it, and I may hand you a Claude diff to review the same way.
 - Escalation ladder for a stuck task: Terra → Sol → stop and give me a copy-pasteable reproduction for Claude. Never retry the same failure on the same model with the same approach.
 - Stop sub-agents that loop, retry unchanged failures, or drift out of scope. Salvage what is useful and re-dispatch tighter.
 - Never trust "done". Read every sub-agent diff and rerun the checks yourself.
@@ -53,7 +53,7 @@ These apply in every repo. Each project's AGENTS.md adds repo-specific commands,
 - For mobile work, the integrated build ran on the iOS simulator by UDID and you tell me what to look for. Never test a mobile app through the browser.
 - Fix root causes. Do not report "fixed" until you reproduced the original failure and watched it pass.
 - Stop background test runners when you finish.
-- End every task with changed files, commands run, results, and risks, so the independent Claude review can start immediately.
+- End every task with changed files, commands run, results, and risks, so a Claude cross-review can start immediately when I ask for one.
 
 ## Code quality
 

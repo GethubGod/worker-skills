@@ -23,7 +23,7 @@ These apply in every repo. Each project's AGENTS.md adds repo-specific commands,
 
 ## Orchestration: match the team to the job
 
-- Trivial (a few minutes, one or two files: resize a logo, fix a typo, adjust spacing, rename something): do it yourself, in place. No subagents, no worktree, no plan document, no cross-vendor review.
+- Trivial (a few minutes, one or two files: resize a logo, fix a typo, adjust spacing, rename something): do it yourself, in place. No subagents, no worktree, no plan document.
 - Medium (one cohesive change, a handful of files, under an hour): one agent, in a worktree. At most one subagent, and only for a genuinely separable piece such as an investigation or a review.
 - Large, or I explicitly ask for orchestration (a phase, a feature that spans frontend and backend, two or more independent workstreams): you are the orchestrator and reviewer. Run 2 to 4 subagents in parallel, each with a bounded objective, exclusive file ownership, and the validation it must run. Agree contracts first, then parallel writes.
 - When unsure, start with one agent and scale up only once the work proves to be independent streams. Say in one line which tier you picked.
@@ -48,7 +48,7 @@ These apply in every repo. Each project's AGENTS.md adds repo-specific commands,
 
 ## Definition of done
 
-- Medium and large tiers: independent cross-vendor review happened (Codex reviews Claude's work, Claude reviews Codex's work). Say which review ran and on which commit.
+- Cross-vendor review is opt-in: it runs when I ask for it with `/cross-review`, which takes the reviewing model and effort. On changes touching auth, RLS, money, migrations, or schema contracts, offer it in one line and carry on with the rest of the work. In the status update, say which review ran and on which commit, or that none did.
 - Checks ran locally (typecheck, lint, tests) with exact commands and honest results. A red check is reported red. Never claim an unrun check passed. Do not rely on GitHub Actions.
 - For mobile work, the integrated build ran on the iOS simulator by UDID and you tell me what to look for. Never test a mobile app through the browser.
 - Fix root causes. Do not report "fixed" until you reproduced the original failure and watched it pass.

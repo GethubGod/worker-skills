@@ -5,8 +5,8 @@ usage() {
   cat <<'EOF'
 Usage: ./install.sh [--dest DIR] [--codex-dest DIR] [--rules] [--plugins] [--all] [--force]
 
-By default, installs the Luna+Terra command and seeds its scoreboard without
-overwriting an existing scoreboard. The destination defaults to CLAUDE_HOME when
+By default, installs the Luna+Terra command and the /cross-review skill, and
+seeds the scoreboard without overwriting an existing one. The destination defaults to CLAUDE_HOME when
 set, otherwise ${HOME}/.claude.
 
   --rules       Also refresh the global rules files, so they match this repo:
@@ -32,11 +32,13 @@ DO_RULES=0
 DO_PLUGINS=0
 FORCE=0
 COMMAND_TMP=""
+SKILL_TMP=""
 RULE_TMP=""
 SCOREBOARD_TMP=""
 
 cleanup() {
   [[ -n "$COMMAND_TMP" ]] && rm -f -- "$COMMAND_TMP"
+  [[ -n "$SKILL_TMP" ]] && rm -f -- "$SKILL_TMP"
   [[ -n "$SCOREBOARD_TMP" ]] && rm -f -- "$SCOREBOARD_TMP"
   [[ -n "$RULE_TMP" ]] && rm -f -- "$RULE_TMP"
   return 0
@@ -124,10 +126,16 @@ if [[ -z "$CODEX_DEST" ]]; then
 fi
 
 COMMAND_SRC="$SCRIPT_DIR/plugins/luna-terra/commands/luna-terra.md"
+SKILL_SRC="$SCRIPT_DIR/plugins/luna-terra/skills/cross-review/SKILL.md"
 SCOREBOARD_TEMPLATE_SRC="$SCRIPT_DIR/plugins/luna-terra/luna-terra/scoreboard.template.md"
 
 if [[ ! -f "$COMMAND_SRC" ]]; then
   echo "Error: missing command source: $COMMAND_SRC" >&2
+  exit 1
+fi
+
+if [[ ! -f "$SKILL_SRC" ]]; then
+  echo "Error: missing skill source: $SKILL_SRC" >&2
   exit 1
 fi
 
@@ -136,7 +144,7 @@ if [[ ! -f "$SCOREBOARD_TEMPLATE_SRC" ]]; then
   exit 1
 fi
 
-mkdir -p -- "$DEST/commands" "$DEST/luna-terra"
+mkdir -p -- "$DEST/commands" "$DEST/luna-terra" "$DEST/skills/cross-review"
 
 COMMAND_DEST="$DEST/commands/luna-terra.md"
 if [[ -d "$COMMAND_DEST" ]]; then
@@ -150,6 +158,19 @@ COMMAND_TMP="$COMMAND_DEST.tmp.$$"
 cp -- "$COMMAND_SRC" "$COMMAND_TMP"
 mv -- "$COMMAND_TMP" "$COMMAND_DEST"
 COMMAND_TMP=""
+
+# /cross-review lives in the plugin but installs unnamespaced, so it is typed as
+# `/cross-review` rather than `/luna-terra:cross-review`.
+SKILL_DEST="$DEST/skills/cross-review/SKILL.md"
+if [[ -d "$SKILL_DEST" ]]; then
+  echo "Error: $SKILL_DEST is a directory; remove it and re-run." >&2
+  exit 1
+fi
+
+SKILL_TMP="$SKILL_DEST.tmp.$$"
+cp -- "$SKILL_SRC" "$SKILL_TMP"
+mv -- "$SKILL_TMP" "$SKILL_DEST"
+SKILL_TMP=""
 
 SCOREBOARD_DEST="$DEST/luna-terra/scoreboard.md"
 if [[ -d "$SCOREBOARD_DEST" ]]; then
@@ -174,6 +195,7 @@ fi
 
 echo "Luna+Terra installed to: $DEST"
 echo "Command refreshed: $COMMAND_DEST"
+echo "Skill refreshed: $SKILL_DEST"
 
 install_rule_file() {
   # $1 = source path, $2 = destination path, $3 = label

@@ -4,7 +4,7 @@ Agent tooling for Claude Code, T3 Code, and Codex, distributed as one marketplac
 
 | Plugin | What it is |
 | --- | --- |
-| `luna-terra` | Session mode that A/B tests `gpt-5.6-luna` against `gpt-5.6-terra` as Codex implementation delegates, with `gpt-5.6-sol` as the fixed reviewer and a persistent scoreboard. |
+| `luna-terra` | Session mode that A/B tests `gpt-5.6-luna` against `gpt-5.6-terra` as Codex implementation delegates, with `gpt-5.6-sol` as the fixed reviewer and a persistent scoreboard. Ships `/cross-review`, the opt-in cross-vendor review you point at a model and an effort. |
 | `pstack-picks` | 21 skill directories covering the top 20 ranked picks from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack), retargeted from Cursor to Claude Code. Includes `unslop`. |
 | `pocock-picks` | The top 20 from [mattpocock/skills](https://github.com/mattpocock/skills) v1.2.3, vendored as editable copies with minimal edits. |
 
@@ -26,7 +26,7 @@ claude plugin install pocock-picks@worker-skills --scope user
 claude plugin list
 ```
 
-Restart the session. Skills appear as `pstack-picks:<name>` and `pocock-picks:<name>`; the session mode is `/luna-terra`.
+Restart the session. Skills appear as `pstack-picks:<name>` and `pocock-picks:<name>`; the session mode is `/luna-terra` and the cross-vendor review is `/cross-review`.
 
 Install only what you want. The three plugins are independent, and `luna-terra` alone reproduces what this repository used to ship.
 
@@ -79,7 +79,7 @@ The original installer still works and still writes to `~/.claude/commands/`:
 ./install.sh                      # or: CLAUDE_HOME=/path/to/.claude ./install.sh
 ```
 
-It refreshes `~/.claude/commands/luna-terra.md` on every run and seeds `~/.claude/luna-terra/scoreboard.md` only when one does not already exist, so accumulated results are never overwritten. Both files are written atomically and never through a symlink.
+It refreshes `~/.claude/commands/luna-terra.md` and `~/.claude/skills/cross-review/SKILL.md` on every run, and seeds `~/.claude/luna-terra/scoreboard.md` only when one does not already exist, so accumulated results are never overwritten. All files are written atomically and never through a symlink. The skill installs unnamespaced on purpose, so it is typed as `/cross-review`.
 
 Luna+Terra needs the `codex@openai-codex` plugin, a ChatGPT login, and Codex CLI on the alpha channel (`npm install -g @openai/codex@alpha`); the `gpt-5.6-*` models return HTTP 400 on older builds.
 
@@ -133,12 +133,13 @@ To find out whether a skill actually helps, `claude plugin eval --ablation with-
 ```
 .claude-plugin/marketplace.json          registry of the three plugins
 plugins/luna-terra/commands/             the /luna-terra session mode
+plugins/luna-terra/skills/cross-review/  the /cross-review skill
 plugins/luna-terra/luna-terra/           scoreboard template
 plugins/<pack>/skills/<name>/SKILL.md
 plugins/<pack>/skills/<name>/agents/openai.yaml   Codex display metadata
 plugins/<pack>/PORTING.md                every edit vs upstream
 rules/CLAUDE.md, rules/AGENTS.md         global rules, installed by ./install.sh --rules
-install.sh                               installs the command, rules, and plugin refresh
+install.sh                               installs the command, skill, rules, and plugin refresh
 scripts/export-codex.py                  builds build/codex/ (gitignored)
 docs/SKILLS.md                            what each skill does and when to use it
 docs/COMPATIBILITY.md                    how each environment loads skills

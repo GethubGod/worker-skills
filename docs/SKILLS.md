@@ -2,7 +2,7 @@
 
 Every skill in this marketplace: what it does, how it starts, and when it is worth reaching for.
 Three plugins ship here. `pstack-picks` has 21 skills, `pocock-picks` has 20, and `luna-terra` has one
-slash command. That is 41 skills plus one command.
+skill and one slash command. That is 42 skills plus one command.
 
 ## How skills run
 
@@ -175,6 +175,14 @@ Use it when: parallel agent runs have left a pile of checkouts; you are out of d
 know which worktrees are safe to delete before deleting any.
 Caveat: this deletes your files and no code review catches a slip. Its safety gate depends on you
 answering accurately which sessions are still open, so read the held-back list before confirming.
+
+**`/cross-review`**
+Hands one diff to the vendor that did not write it, at a model and effort you name, for a read-only
+review that reports findings and a verdict and changes nothing.
+Use it when: a change touches auth, RLS, money, migrations, or schema contracts; a bug survived two
+attempts on one side; you want a second model family on a diff before you merge it.
+Caveat: it is opt-in by design, so nothing runs it for you. The Codex side needs the Codex plugin and
+CLI, and the Claude side has no effort flag, so effort becomes a thinking directive instead.
 
 **`/luna-terra:luna-terra`**
 Switches the session into an A/B delegation mode: implementation goes to one of two Codex model arms,
@@ -351,7 +359,7 @@ reached, what to inline versus push behind a pointer, and how to prune.
 Fires when: you create or edit a skill, or modify `AGENTS.md` or `CLAUDE.md`.
 Watch for: nothing. Pure reference, no side effects.
 
-## All 41 at a glance
+## All 42 at a glance
 
 | Skill | Plugin | How it runs | What it does |
 | --- | --- | --- | --- |
@@ -360,6 +368,7 @@ Watch for: nothing. Pure reference, no side effects.
 | automate-me | pstack-picks | typed | Turn your working conventions into a personal skill |
 | blast-radius | pstack-picks | typed | Prove what a change breaks outside the diff |
 | code-review | pocock-picks | automatic | Review a diff against repo standards and the spec |
+| cross-review | luna-terra | typed | Send the diff to the other vendor for a read-only review |
 | codebase-design | pocock-picks | automatic | Vocabulary for small interfaces over deep implementations |
 | create-verification-skill | pstack-picks | typed | Generate a skill that drives your app like a user |
 | diagnosing-bugs | pocock-picks | automatic | Build a red-capable check before theorizing about a bug |
@@ -397,7 +406,7 @@ Watch for: nothing. Pure reference, no side effects.
 | worktree-cleanup | pstack-picks | typed | Prune only the worktrees proven unused, hold back the rest |
 | writing-for-agents | pocock-picks | automatic | How to write documents an agent will actually follow |
 
-Twenty-eight typed, thirteen automatic. Plus `/luna-terra:luna-terra`, a slash command rather than a
+Twenty-nine typed, thirteen automatic. Plus `/luna-terra:luna-terra`, a slash command rather than a
 skill, which switches a session into A/B delegation with a graded scoreboard.
 
 ## If you only install a few
