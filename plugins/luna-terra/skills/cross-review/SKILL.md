@@ -16,10 +16,10 @@ Tokens typed after `/cross-review`, in any order. Anything that is not a model o
 
 | You type | Reviewer | Side |
 | --- | --- | --- |
-| `sol` | `gpt-5.6-sol` | Codex |
+| `sol` | `gpt-6.1-sol` | Codex |
 | `astra` | `gpt-6-astra` | Codex |
 | `terra` | `gpt-5.6-terra` | Codex |
-| `luna` | `gpt-5.6-luna` | Codex |
+| `luna` | `gpt-6-luna` | Codex |
 | `spark` | `gpt-5.3-codex-spark` | Codex |
 | `opus`, `fable`, `sonnet`, `haiku` | Claude subagent at that model | Claude |
 
@@ -35,8 +35,8 @@ The default reviewer is the vendor that did not write the diff:
 
 | Diff written by | Model | Effort |
 | --- | --- | --- |
-| Claude, or unclear | `gpt-5.6-sol` | `xhigh` |
-| Codex | Opus 5 | `xhigh`, so "think harder" |
+| Claude, or unclear | `gpt-6.1-sol` | `high` |
+| Codex | Opus 5.5 (`opus`) | `xhigh`, so "think harder" |
 
 Default target: this branch's own work, `git merge-base HEAD origin/main` through `HEAD`, plus uncommitted changes.
 
@@ -46,7 +46,7 @@ Bare `/cross-review` with no arguments: ask once with AskUserQuestion, model fir
 
 Run `git status --short`, `git log --oneline -5`, and `git diff --stat <base>...HEAD`. State the plan in one line before dispatching, labelling whatever came from a default:
 
-`Cross-review: gpt-5.6-sol at xhigh (both default) on 7 files, feat/x @ 4a1c9de vs origin/main.`
+`Cross-review: gpt-6.1-sol at high (both default) on 7 files, feat/x @ 4a1c9de vs origin/main.`
 
 When the target has uncommitted changes, name them in that line: the reviewer reads the working tree, not a commit.
 
