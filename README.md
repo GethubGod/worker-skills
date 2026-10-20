@@ -5,7 +5,7 @@ Agent tooling for Claude Code, T3 Code, and Codex, distributed as one marketplac
 | Plugin | What it is |
 | --- | --- |
 | `luna-terra` | Session mode that A/B tests `gpt-6-luna` against `gpt-5.6-terra` as Codex implementation delegates, with `gpt-6.1-sol` as the fixed reviewer and a persistent scoreboard. Ships `/cross-review`, the opt-in cross-vendor review you point at a model and an effort. |
-| `pstack-picks` | 21 skill directories covering the top 20 ranked picks from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack), retargeted from Cursor to Claude Code. Includes `unslop`. |
+| `pstack-picks` | 20 skill directories covering the top 20 ranked picks from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack), retargeted from Cursor to Claude Code. |
 | `pocock-picks` | The top 20 from [mattpocock/skills](https://github.com/mattpocock/skills) v1.2.3, vendored as editable copies with minimal edits. |
 
 **New here? Read [`docs/SKILLS.md`](docs/SKILLS.md).** Every skill with a plain description, split into the ones you type (grouped by job, with concrete situations for each) and the ones that fire on their own, plus a table of all 41 for scanning.
@@ -149,7 +149,6 @@ Separate plugins rather than one, so that names like `tdd` and `teach` cannot co
 
 ## Decisions baked in
 
-- `unslop` stays auto-invocable as authored. It bans em dashes, mid-sentence colons, title case, and emoji in everything the agent writes, including code comments.
 - `setup-pre-commit` is flipped to explicit-invoke only. Upstream lets the model fire it on its own, and it installs husky and commits.
 - `pocock-picks:code-review` is a different tool from the built-in `/code-review`: it reviews on Standards and Spec axes, while the built-in hunts correctness bugs. Namespacing keeps them from shadowing each other.
 - `git-guardrails-claude-code` blocks by unanchored substring match on the raw command, so it is easy to evade and over-broad. A `deny` list in `settings.json` is more robust; the hook's one advantage is returning a BLOCKED message to the agent.

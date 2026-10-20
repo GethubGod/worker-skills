@@ -19,7 +19,7 @@
     },
     {
       "name": "pstack-picks",
-      "description": "Top 20 pstack skills (orchestration, verification, unslop, worktree hygiene), retargeted from Cursor to Claude Code.",
+      "description": "Top 20 pstack skills (orchestration, verification, worktree hygiene), retargeted from Cursor to Claude Code.",
       "version": "0.1.0",
       "author": {
         "name": "GethubGod"

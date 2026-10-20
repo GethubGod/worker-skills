@@ -1,6 +1,6 @@
 ---
 name: automate-me
-description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill via create-skill + unslop, optionally pulling fresh evidence from recent transcripts."
+description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill via create-skill, optionally pulling fresh evidence from recent transcripts."
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
-This skill sequences three passes: an inline mining pass (see step 1), an authoring pass (step 4), and the **unslop** skill for prose discipline.
+This skill sequences two passes: an inline mining pass (see step 1) and an authoring pass (step 4).
 
 ## Flow
 
@@ -79,7 +79,7 @@ Write the `SKILL.md` yourself, or delegate the draft to a background `Agent` wit
 
 ### 5. Iterate on prose
 
-Apply the **unslop** skill to every line. It applies to any agent-read prose, not just skills. Write for an agent reading the file cold, mid-task, with no other context.
+Keep prose disciplined and direct. Write for an agent reading the file cold, mid-task, with no other context.
 
 Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly; a mode skill is not a manual.
 
@@ -109,5 +109,4 @@ Tune the `description` only if the skill's trigger accuracy turns out to be a pr
 
 ## Reference files
 
-- The **unslop** skill: prose discipline for every line.
 - Any existing `-mode` skill on disk: example of the output shape.

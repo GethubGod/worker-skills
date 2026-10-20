@@ -139,7 +139,6 @@ Judged from the mechanisms each skill needs, per `/tmp/pstack-audit/out/C-pstack
 | session-pickup | pstack | full | **blocked** | full | Same transcript-path problem as `recall`. |
 | automate-me | pstack | full | **blocked** | full | Codex: transcripts + `AskUserQuestion` + worktree isolation + writes skills to a Claude path — four simultaneous gaps. |
 | principle-encode-lessons-in-structure | pstack | full | partial | full | Codex: slash-only rejected under plugin install. |
-| unslop | pstack | full | full | full | — (prose-only, model-invocable, no gated mechanisms) |
 | principle-sequence-verifiable-units | pstack | full | partial | full | Codex: slash-only rejected under plugin install. |
 | maintain-verification-skill | pstack | full | partial | full | Codex: slash-only; also edits a verify-skill directory under a Claude-shaped path. |
 | blast-radius | pstack | full | partial | full | Codex: slash-only; step-6 escalation to `arena` degrades with it. |

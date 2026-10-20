@@ -72,14 +72,12 @@ listed, a script executed, a plugin validated, a tool schema read from the runni
 | `skills/figure-it-out/SKILL.md` | "give each worker its own worktree or branch"; "add its steps to the todolist" | `Agent` `isolation: "worktree"`; `TodoWrite` | verified |
 | `skills/blast-radius/SKILL.md` | "Companion to `how` and `why`"; "Use `why` step 2 to pull the PR and commits"; "Same rules as `why`" | Rewritten self-contained, with the history commands (`git log --follow -p`, `git blame`, `gh pr view --json`) named literally | verified |
 | `skills/blast-radius/SKILL.md` | "run it as an `arena`. Ask several models the same question" | The **arena** skill (in this pack), or `/codex:review --background` as the cheap second-family read | verified |
-| `skills/blast-radius/SKILL.md` | "Write it through `unslop`" | "Write it through the **unslop** skill" | verified |
 | `skills/create-verification-skill/SKILL.md` | `.cursor/skills/verify-<app>/` in three places (prose, generation target, feature-map target) | `.claude/skills/verify-<app>/` | verified |
 | `skills/create-verification-skill/SKILL.md` | "Point the user at `/maintain-verification-skill`" | The **maintain-verification-skill** skill, plus a note that a skill at `.claude/skills/verify-<app>/` is what Claude Code's built-in `run` skill looks for first | verified (`run` is in this session's skill list and its description says it looks for a project skill first) |
 | `skills/maintain-verification-skill/SKILL.md` | `.cursor/skills/verify-*/`; `/create-verification-skill` slash references | `.claude/skills/verify-*/`; the **create-verification-skill** skill by name | verified |
 | `skills/maintain-verification-skill/SKILL.md` | "One read-only subagent per feature file, launched concurrently" | `Agent` with `subagent_type: "Explore"` per feature file, one message, `run_in_background: true` | verified |
 | `skills/principle-sequence-verifiable-units/SKILL.md` | Citation to the **build-the-lever** principle skill (not in this pack) | Rewritten inline as "build the tool that does the edits or proves them" | verified |
 | `skills/principle-prove-it-works/SKILL.md` | Citation to **show-me-your-work** | Kept, qualified as "in this pack" | verified |
-| `skills/unslop/SKILL.md` | none | Byte-identical to source, including the auto-invocable description with no `disable-model-invocation` | verified (`diff` clean) |
 | `skills/principle-{encode-lessons-in-structure,guard-the-context-window,make-operations-idempotent,separate-before-serializing-shared-state}/SKILL.md` | none | Byte-identical to source | verified (`diff` clean) |
 | `.claude-plugin/plugin.json` | plugin name and description | Rewritten to name the three targets | verified (validator passes) |
 | `README.md`, `PORTING.md` | new | Index and this log | verified |
@@ -121,7 +119,6 @@ The distinction below is whether the skill *works* after the copy, not whether i
 | `principle-prove-it-works` | yes | Names `show-me-your-work`; copy that too or the reference dangles. |
 | `principle-separate-before-serializing-shared-state` | yes | Same. |
 | `principle-sequence-verifiable-units` | yes | Same. |
-| `unslop` | yes | Pure prose. Note Codex has no `disable-model-invocation` equivalent, and this one is auto-invocable by design anyway. |
 | `blast-radius` | yes | Only needs `git`, `gh`, and a shell. Its `/codex:review` suggestion becomes a no-op inside Codex; use a Claude pass for the second family instead. |
 | `create-verification-skill` | yes | Writes to `.claude/skills/verify-<app>/`. Change that to `.codex/skills/` if you want Codex to find the generated skill. |
 | `maintain-verification-skill` | yes | Same path caveat. Its per-feature fan-out uses Claude `Agent` syntax; Codex will read it as intent and use its own delegation. |

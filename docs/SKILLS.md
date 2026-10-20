@@ -258,16 +258,8 @@ end state. Use it for commands, lifecycle steps, and retry loops.
 
 ## Skills that fire on their own
 
-Thirteen skills have no `disable-model-invocation` flag, so the agent can start them when your request
+Twelve skills have no `disable-model-invocation` flag, so the agent can start them when your request
 or the files in play match the description. You can still type them.
-
-**`unslop`** (pstack-picks)
-Cuts the patterns that make writing read as machine-made: puffery, em dashes, the rule of three, filler
-phrases, passive voice.
-Fires when: any prose is being written or edited. Its own description says it must always apply, which
-is deliberate.
-Watch for: it applies to commit messages, docs, and reports alike, so expect a voice change. It is the
-one skill here designed to be always on.
 
 **`code-review`** (pocock-picks)
 Reviews a diff on two separate axes, repo standards and whether the change matches the originating
@@ -400,13 +392,12 @@ Watch for: nothing. Pure reference, no side effects.
 | swarm | pstack-picks | typed | Fan out parallel workers, drain them, one report |
 | tdd | pocock-picks | automatic | Rules that make a red-green loop produce keepable tests |
 | teach | pocock-picks | typed | Turn this directory into a multi-session teaching workspace |
-| unslop | pstack-picks | automatic | Cut the patterns that make writing read as machine-made |
 | wait-what | pocock-picks | typed | Stop and re-pitch that in plain project vocabulary |
 | wizard | pocock-picks | automatic | Generate a guided script for steps only a human can do |
 | worktree-cleanup | pstack-picks | typed | Prune only the worktrees proven unused, hold back the rest |
 | writing-for-agents | pocock-picks | automatic | How to write documents an agent will actually follow |
 
-Twenty-nine typed, thirteen automatic. Plus `/luna-terra:luna-terra`, a slash command rather than a
+Twenty-nine typed, twelve automatic. Plus `/luna-terra:luna-terra`, a slash command rather than a
 skill, which switches a session into A/B delegation with a graded scoreboard.
 
 ## If you only install a few
@@ -437,5 +428,3 @@ Ambiguous vocabulary is where most requirements go wrong, and this is the cheape
 It is short, it costs nothing, and it catches the failure mode every other skill here is trying to
 avoid.
 
-**`unslop`.** Always on, and it changes every document the agent produces. Install it if you want prose
-that reads like it was written on purpose.
