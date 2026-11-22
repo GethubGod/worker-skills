@@ -16,16 +16,12 @@ Tokens typed after `/cross-review`, in any order. Anything that is not a model o
 
 | You type | Reviewer | Side |
 | --- | --- | --- |
-| `sol` | `gpt-6.1-sol` | Codex |
-| `astra` | `gpt-6-astra` | Codex |
-| `terra` | `gpt-5.6-terra` | Codex |
-| `luna` | `gpt-6-luna` | Codex |
-| `spark` | `gpt-5.3-codex-spark` | Codex |
-| `opus`, `fable`, `sonnet`, `haiku` | Claude subagent at that model | Claude |
+| `sol`, `astra`, `terra`, `luna` | the newest model in that family: run `~/.claude/bin/codex-model <alias>` | Codex |
+| `opus`, `fable`, `sonnet`, `haiku` | Claude subagent at that alias, which is always its newest model | Claude |
 
-Astra is a GPT-6 model (`gpt-6-astra`), not a 5.6 one. Any other slug passes straight through to `--model`.
+`codex-model` reads the model list this Mac's Codex keeps, so a new release needs no edit here. A full slug (for example `gpt-6-sol`, to pin an older one on purpose) passes straight through to `--model`. If the resolver fails, stop and say so rather than guessing a slug.
 
-Effort, lowest to highest: `low`, `medium`, `high`, `xhigh`, `max`, `ultra`. Caps: Luna stops at `max`; `gpt-5.5`, `gpt-5.4-mini` and Spark stop at `xhigh`. Asked for a tier above a model's cap, run its top tier and say so in the plan line.
+Effort, lowest to highest: `low`, `medium`, `high`, `xhigh`, `max`, `ultra`. `codex-model <alias> --efforts` lists what that model accepts. Asked for a tier above its top one, run its top tier and say so in the plan line.
 
 Claude models take no effort flag. Map the tier to a thinking directive inside the review prompt: `high` becomes "think hard", `xhigh` becomes "think harder", `max` and `ultra` become "ultrathink". Below `high`, no directive.
 
@@ -35,7 +31,7 @@ The default reviewer is the vendor that did not write the diff:
 
 | Diff written by | Model | Effort |
 | --- | --- | --- |
-| Claude, or unclear | `gpt-6.1-sol` | `high` |
+| Claude, or unclear | Sol (newest) | `high` |
 | Codex | Opus 5.5 (`opus`) | `xhigh`, so "think harder" |
 
 Default target: this branch's own work, `git merge-base HEAD origin/main` through `HEAD`, plus uncommitted changes.
@@ -46,7 +42,9 @@ Bare `/cross-review` with no arguments: ask once with AskUserQuestion, model fir
 
 Run `git status --short`, `git log --oneline -5`, and `git diff --stat <base>...HEAD`. State the plan in one line before dispatching, labelling whatever came from a default:
 
-`Cross-review: gpt-6.1-sol at high (both default) on 7 files, feat/x @ 4a1c9de vs origin/main.`
+`Cross-review: Sol (gpt-6.2-sol) at high (both default) on 7 files, feat/x @ 4a1c9de vs origin/main.`
+
+Always print the resolved slug in that line, so the review record names the model that actually ran.
 
 When the target has uncommitted changes, name them in that line: the reviewer reads the working tree, not a commit.
 

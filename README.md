@@ -4,7 +4,7 @@ Agent tooling for Claude Code, T3 Code, and Codex, distributed as one marketplac
 
 | Plugin | What it is |
 | --- | --- |
-| `luna-terra` | Session mode that A/B tests `gpt-6-luna` against `gpt-5.6-terra` as Codex implementation delegates, with `gpt-6.1-sol` as the fixed reviewer and a persistent scoreboard. Ships `/cross-review`, the opt-in cross-vendor review you point at a model and an effort. |
+| `luna-terra` | Session mode that A/B tests Luna against Terra as Codex implementation delegates, with Sol as the fixed reviewer and a persistent scoreboard. Each family always means its newest model, resolved by `scripts/codex-model`, so a new release needs no edits. Ships `/cross-review`, the opt-in cross-vendor review you point at a model and an effort. |
 | `pstack-picks` | 20 skill directories covering the top 20 ranked picks from [cursor/plugins/pstack](https://github.com/cursor/plugins/tree/main/pstack), retargeted from Cursor to Claude Code. |
 | `pocock-picks` | The top 20 from [mattpocock/skills](https://github.com/mattpocock/skills) v1.2.3, vendored as editable copies with minimal edits. |
 

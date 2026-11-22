@@ -2,7 +2,7 @@
 
 These apply in every repo. Each project's AGENTS.md adds repo-specific commands, architecture, and invariants. A project file may tighten these rules but never loosen the git or authorization rules. A project file may switch off the Codex side (for example "No Codex review here"); that wins over anything below.
 
-Last reviewed 2026-10-17. Model slugs live only in the Models table; see "Model refresh" at the end when one changes.
+Last reviewed 2026-11-22. No model version is written down anywhere: each alias in the Models table always means the newest model in that family.
 
 ## Git and PRs
 
@@ -53,15 +53,22 @@ Last reviewed 2026-10-17. Model slugs live only in the Models table; see "Model 
 
 ### Models
 
-| Alias | Slug | Default effort |
+Every alias means the newest model in its family. Look it up at dispatch time; never type a version from memory.
+
+| Alias | How to get the current model | Default effort |
 |---|---|---|
-| Fable | `claude-fable-5-1` | session default (only when I ask for it, or the session started on Fable) |
-| Opus | `claude-opus-5-5` | session default |
-| Sonnet | `claude-sonnet-5-5` | session default |
-| Haiku | `claude-haiku-5-5` | session default |
-| Sol | `gpt-6.1-sol` | high |
-| Terra | `gpt-5.6-terra` | max |
-| Luna | `gpt-6-luna` | max (xhigh if max is rejected) |
+| Fable | Agent tool `model: "fable"` (only when I ask for it, or the session started on Fable) | session default |
+| Opus | Agent tool `model: "opus"` | session default |
+| Sonnet | Agent tool `model: "sonnet"` | session default |
+| Haiku | Agent tool `model: "haiku"` | session default |
+| Sol | `~/.claude/bin/codex-model sol` | high |
+| Astra | `~/.claude/bin/codex-model astra` (only when I name it) | high |
+| Terra | `~/.claude/bin/codex-model terra` | max |
+| Luna | `~/.claude/bin/codex-model luna` | max |
+
+- `codex-model <family>` prints the newest slug this Mac's Codex lists (from `~/.codex/models_cache.json`, which Codex refreshes on its own). Pass that slug to `--model` and name it in the dispatch line, for example "Sol (`gpt-6.2-sol`) at high".
+- If the default effort is above what the model supports (`codex-model <family> --efforts`), run its top level and say so.
+- If `codex-model` fails, stop and tell me. Never fall back to a remembered slug.
 
 ### Routing
 
@@ -118,6 +125,6 @@ Last reviewed 2026-10-17. Model slugs live only in the Models table; see "Model 
 
 - In repos whose AGENTS.md says deploys key off the commit author, commit as `GethubGod <164276379+GethubGod@users.noreply.github.com>` (`git -c user.name=GethubGod -c user.email=164276379+GethubGod@users.noreply.github.com commit ...`).
 
-## Model refresh
+## When models change
 
-When a model ships or a slug changes, update the Models table here, then the same table in `~/.codex/AGENTS.md`, the alias table in `~/.claude/skills/cross-review/SKILL.md`, and `~/.claude/commands/luna-terra.md` plus its copy in the `GethubGod/worker-skills` repo. Then grep for the old slug: `grep -rn "<old-slug>" ~/.claude/CLAUDE.md ~/.claude/skills ~/.claude/commands ~/.codex/AGENTS.md`. A slug pinned inside a project as product config (for example pei-plugin's reader models) is a product decision: ask me before changing it.
+A new version needs no edits: the aliases pick it up. Edit only when a family is added or retired. These files come from the `GethubGod/worker-skills` repo (`~/worker-skills`): change `rules/CLAUDE.md`, `rules/AGENTS.md`, `plugins/luna-terra/commands/luna-terra.md` and `plugins/luna-terra/skills/cross-review/SKILL.md` there, then run `./install.sh --rules`. A slug pinned inside a project as product config (for example pei-plugin's reader models) is a product decision: ask me before changing it.

@@ -2,7 +2,7 @@
 
 These apply in every repo. Each project's AGENTS.md adds repo-specific commands, architecture, and invariants. A project file may tighten these rules but never loosen the git or authorization rules.
 
-Last reviewed 2026-10-17. Keep the Models table identical to the one in `~/.claude/CLAUDE.md`.
+Last reviewed 2026-11-22. No model version is written down anywhere: each alias in the Models table always means the newest model in that family. Keep the table in step with the one in `~/.claude/CLAUDE.md`.
 
 ## When Claude sent this task
 
@@ -56,12 +56,16 @@ Most of my Codex runs arrive from Claude through the Codex companion. In that ca
 
 ### Models
 
-| Alias | Slug | Default effort |
+| Alias | How to get the current model | Default effort |
 |---|---|---|
-| Sol | `gpt-6.1-sol` | high |
-| Terra | `gpt-5.6-terra` | max |
-| Luna | `gpt-6-luna` | max (xhigh if max is rejected) |
-| Opus, Fable (Claude side) | `claude-opus-5-5`, `claude-fable-5-1` | n/a |
+| Sol | `~/.claude/bin/codex-model sol` | high |
+| Astra | `~/.claude/bin/codex-model astra` (only when I name it) | high |
+| Terra | `~/.claude/bin/codex-model terra` | max |
+| Luna | `~/.claude/bin/codex-model luna` | max |
+| Opus, Fable (Claude side) | the newest Opus or Fable; Claude's aliases `opus` and `fable` resolve it | n/a |
+
+- `codex-model <family>` prints the newest slug this Mac's Codex lists. Use it whenever you name a Codex model in a dispatch, a handoff, or a brief. Never type a version from memory.
+- If the default effort is above what the model supports (`codex-model <family> --efforts`), run its top level and say so.
 
 ### Routing
 

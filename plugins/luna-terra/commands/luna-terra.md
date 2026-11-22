@@ -21,19 +21,21 @@ grep -E '^(model|model_reasoning_effort)' ~/.codex/config.toml
 
 - Report the current values to David in one line (e.g. "Codex config default is currently terra @ max").
 - **Never edit that file** — it is shared with the desktop app and changing it is David's call.
-- Model drift is neutralized by policy: every Codex dispatch passes an explicit `--model`, and reviews are routed through rescue-as-reviewer (below) rather than `/codex:review`, so the config default model is never load-bearing. If a native `/codex:review` or `/codex:adversarial-review` must be used (no model flag exists on those), only proceed if the fresh grep shows `gpt-6.1-sol`; otherwise use rescue-as-reviewer.
+- Model drift is neutralized by policy: every Codex dispatch passes an explicit `--model`, and reviews are routed through rescue-as-reviewer (below) rather than `/codex:review`, so the config default model is never load-bearing. If a native `/codex:review` or `/codex:adversarial-review` must be used (no model flag exists on those), only proceed if the fresh grep shows the slug `~/.claude/bin/codex-model sol` prints; otherwise use rescue-as-reviewer.
 - Effort has one config-dependent case — see the effort mechanics below. If Luna/Terra effort is riding the config default, the grep must show `model_reasoning_effort = "max"`; if it drifted, stop and tell David before dispatching.
 
 ## Model and effort assignments
 
 Codex reasoning tiers go `minimal → low → medium → high → xhigh → max → ultra` (max/ultra live under "More reasoning…" in the TUI picker). David's standing choice: **Luna and Terra run at `max`; Sol runs at `high`.**
 
+Each model below is the newest in its family. Resolve the slugs once in the pre-flight with `~/.claude/bin/codex-model luna`, `... terra` and `... sol`, report them in the same line as the config check, and use those exact slugs for the whole session so every scoreboard row names the model that really ran. If the resolver fails, stop and tell David.
+
 | Role | Model | Effort |
 |---|---|---|
-| Arm primary (implementation) | `gpt-6-luna` or `gpt-5.6-terra` per the arm | `max` |
-| Escalation Luna→Terra | `gpt-5.6-terra` | `max` |
-| Escalation Terra→Sol, and Sol-reserved tasks | `gpt-6.1-sol` | `high` |
-| Reviewer (always) | `gpt-6.1-sol` | `high` |
+| Arm primary (implementation) | Luna or Terra per the arm | `max` |
+| Escalation Luna→Terra | Terra | `max` |
+| Escalation Terra→Sol, and Sol-reserved tasks | Sol | `high` |
+| Reviewer (always) | Sol | `high` |
 
 **Effort mechanics (plugin gotcha):** the codex plugin's wrapper (`codex-companion.mjs`) whitelists efforts only up to `xhigh` and throws `Unsupported reasoning effort "max"` even though the CLI itself supports max/ultra.
 
@@ -62,7 +64,7 @@ Log every attempt, including failed ones, to the scoreboard.
 
 After each task's diff lands, run a **read-only-framed** rescue job as reviewer — backgrounded, collected before the final verification pass:
 
-- `--model gpt-6.1-sol --effort high`
+- `--model <Sol slug from the pre-flight> --effort high`
 - Prompt: review the diff against the task's acceptance criteria and repo guide; report findings with P1/P2/P3 severity; **do not modify any files**; and end with a structured grade block:
 
 ```

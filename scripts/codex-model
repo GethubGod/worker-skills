@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Print the newest Codex model slug for a family, so rules never pin a version.
+
+Reads the model list the Codex CLI keeps in $CODEX_HOME/models_cache.json
+(default ~/.codex). Codex refreshes that file itself, so a new release shows
+up here the next time any Codex session starts.
+
+  codex-model sol              -> gpt-6.2-sol
+  codex-model astra --efforts  -> low medium high xhigh max ultra
+  codex-model --list           -> every family, its newest slug and efforts
+  codex-model gpt-6-sol        -> gpt-6-sol (a full slug passes through)
+
+Slugs look like gpt-<version>-<family>. Only models the account lists in the
+picker count; hidden ones are skipped. Exit 1 when nothing matches.
+"""
+
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime
+
+SLUG = re.compile(r"^gpt-(\d+(?:\.\d+)*)-([a-z][a-z0-9-]*)$")
+STALE_DAYS = 14
+
+
+def load_models():
+    home = os.environ.get("CODEX_HOME") or os.path.expanduser("~/.codex")
+    path = os.path.join(home, "models_cache.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError) as err:
+        sys.exit(f"codex-model: cannot read {path}: {err}. Start any Codex session to refresh it.")
+
+    fetched = data.get("fetched_at") if isinstance(data, dict) else None
+    try:
+        stamp = datetime.fromisoformat(str(fetched).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        stamp = None
+    if stamp is not None:
+        age_days = (time.time() - stamp) / 86400
+        if age_days > STALE_DAYS:
+            print(
+                f"codex-model: model list is {age_days:.0f} days old; start a Codex session to refresh it.",
+                file=sys.stderr,
+            )
+
+    models = data.get("models") if isinstance(data, dict) else None
+    if not isinstance(models, list):
+        sys.exit(f"codex-model: unexpected format in {path}")
+    return models
+
+
+def efforts_of(model):
+    levels = model.get("supported_reasoning_levels") or []
+    return [lvl.get("effort") if isinstance(lvl, dict) else str(lvl) for lvl in levels]
+
+
+def newest_by_family(models):
+    best = {}
+    for model in models:
+        if not isinstance(model, dict) or model.get("visibility") != "list":
+            continue
+        slug = model.get("slug") or ""
+        match = SLUG.match(slug)
+        if not match:
+            continue
+        version = tuple(int(part) for part in match.group(1).split("."))
+        family = match.group(2)
+        if family not in best or version > best[family][0]:
+            best[family] = (version, model)
+    return {family: model for family, (_, model) in best.items()}
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+
+    models = load_models()
+    newest = newest_by_family(models)
+
+    if argv[0] == "--list":
+        for family in sorted(newest):
+            model = newest[family]
+            print(f"{family:<12} {model['slug']:<18} {' '.join(efforts_of(model))}")
+        return 0
+
+    name = argv[0].lower()
+    want_efforts = "--efforts" in argv[1:]
+
+    model = newest.get(name)
+    if model is None:
+        model = next((m for m in models if isinstance(m, dict) and m.get("slug") == name), None)
+    if model is None:
+        known = ", ".join(sorted(newest)) or "none"
+        print(f"codex-model: no listed model for '{name}'. Families: {known}", file=sys.stderr)
+        return 1
+
+    print(" ".join(efforts_of(model)) if want_efforts else model["slug"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

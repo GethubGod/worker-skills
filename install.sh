@@ -35,12 +35,14 @@ COMMAND_TMP=""
 SKILL_TMP=""
 RULE_TMP=""
 SCOREBOARD_TMP=""
+RESOLVER_TMP=""
 
 cleanup() {
   [[ -n "$COMMAND_TMP" ]] && rm -f -- "$COMMAND_TMP"
   [[ -n "$SKILL_TMP" ]] && rm -f -- "$SKILL_TMP"
   [[ -n "$SCOREBOARD_TMP" ]] && rm -f -- "$SCOREBOARD_TMP"
   [[ -n "$RULE_TMP" ]] && rm -f -- "$RULE_TMP"
+  [[ -n "$RESOLVER_TMP" ]] && rm -f -- "$RESOLVER_TMP"
   return 0
 }
 trap cleanup EXIT
@@ -171,6 +173,26 @@ SKILL_TMP="$SKILL_DEST.tmp.$$"
 cp -- "$SKILL_SRC" "$SKILL_TMP"
 mv -- "$SKILL_TMP" "$SKILL_DEST"
 SKILL_TMP=""
+
+# codex-model turns a family (sol, astra, terra, luna) into the newest slug the
+# local Codex lists, so the rules never pin a model version.
+RESOLVER_SRC="$SCRIPT_DIR/scripts/codex-model"
+RESOLVER_DEST="$DEST/bin/codex-model"
+if [[ ! -f "$RESOLVER_SRC" ]]; then
+  echo "Error: missing resolver source: $RESOLVER_SRC" >&2
+  exit 1
+fi
+if [[ -d "$RESOLVER_DEST" ]]; then
+  echo "Error: $RESOLVER_DEST is a directory; remove it and re-run." >&2
+  exit 1
+fi
+mkdir -p -- "$DEST/bin"
+RESOLVER_TMP="$RESOLVER_DEST.tmp.$$"
+cp -- "$RESOLVER_SRC" "$RESOLVER_TMP"
+chmod +x "$RESOLVER_TMP"
+mv -- "$RESOLVER_TMP" "$RESOLVER_DEST"
+RESOLVER_TMP=""
+echo "Model resolver refreshed: $RESOLVER_DEST"
 
 SCOREBOARD_DEST="$DEST/luna-terra/scoreboard.md"
 if [[ -d "$SCOREBOARD_DEST" ]]; then
