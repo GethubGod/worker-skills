@@ -80,6 +80,26 @@ class TickTest(unittest.TestCase):
         self.ping.assert_called_once()
 
 
+class NextRunTest(unittest.TestCase):
+    def at(self, now, **due):
+        state = {name: {"next": stamp} for name, stamp in due.items()}
+        return up.next_run(state, ["claude", "codex"], now, 6, 24)
+
+    def test_earliest_window_rounded_up_to_the_minute(self):
+        when = self.at(NOON, claude=NOON + HOUR + 9, codex=NOON + 2 * HOUR)
+        self.assertEqual(when, datetime(2026, 12, 16, 13, 1))
+
+    def test_overdue_or_unknown_runs_next_minute(self):
+        self.assertEqual(self.at(NOON, claude=NOON - HOUR, codex=NOON + HOUR), datetime(2026, 12, 16, 12, 1))
+        self.assertEqual(self.at(NOON, claude=NOON + HOUR), datetime(2026, 12, 16, 12, 1))
+
+    def test_quiet_hours_wait_for_start(self):
+        late = datetime(2026, 12, 31, 21, 0).timestamp()
+        self.assertEqual(self.at(late, claude=late + 5 * HOUR, codex=late + 5 * HOUR), datetime(2027, 1, 1, 6, 0))
+        when = up.next_run({"codex": {"next": NOON + 11 * HOUR}}, ["codex"], NOON, 7, 22)
+        self.assertEqual(when, datetime(2026, 12, 17, 7, 0))
+
+
 class ParseTest(unittest.TestCase):
     def test_codex_unused_window_counts_as_closed(self):
         def limits(reset):

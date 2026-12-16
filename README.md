@@ -85,7 +85,7 @@ Luna+Terra needs the `codex@openai-codex` plugin, a ChatGPT login, and Codex CLI
 
 ## Usage ping (macOS)
 
-`scripts/usage-ping` keeps the 5-hour usage windows of Claude, Codex, and Gemini (through Antigravity's `agy`) rolling. A window opens with the first message after the last one expired, so a timer checks every 5 minutes and sends one tiny message when a window has run out. If your own work already opened a Codex or Gemini window, it waits for that one to end.
+`scripts/usage-ping` keeps the 5-hour usage windows of Claude, Codex, and Gemini (through Antigravity's `agy`) rolling. A window opens with the first message after the last one expired, so the script sends one tiny message when a window has run out, then books a one-shot timer for the minute the next one ends. Nothing runs in between. If your own work already opened a Codex or Gemini window, it waits for that one to end.
 
 ```bash
 scripts/usage-ping install      # copies itself to ~/.claude/bin and starts the timer
@@ -95,7 +95,7 @@ scripts/usage-ping install      # copies itself to ~/.claude/bin and starts the 
 
 It opens windows between 6:00 and midnight; change that with `install --start 7 --end 22`, or pick tools with `--only claude,codex`. Re-run `install` after pulling a new version. The log is `~/.local/state/usage-ping/usage-ping.log`.
 
-A sleeping Mac cannot ping; a missed check runs on wake. To wake it for the first ping: `sudo pmset repeat wakeorpoweron MTWRFSU 06:01:00` (undo with `sudo pmset repeat cancel`, which clears every repeating wake).
+A sleeping Mac cannot ping; a missed run happens on wake. To wake it for the first ping: `sudo pmset repeat wakeorpoweron MTWRFSU 06:01:00` (undo with `sudo pmset repeat cancel`, which clears every repeating wake).
 
 Weekly limits still apply. This moves 5-hour resets earlier, it does not add weekly usage.
 

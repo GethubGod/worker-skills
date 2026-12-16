@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Keep the 5-hour usage windows of Claude, Codex and Gemini rolling (macOS).
 
-A window opens with the first message after the last one expired. launchd runs
-`tick` every 5 minutes; when a window has expired, tick sends one tiny message
-to open the next. Ticks inside an open window read a local file and exit.
+A window opens with the first message after the last one expired. `tick` sends
+one tiny message for each expired window, then books a one-shot launchd timer
+for the minute the next one expires. Nothing runs in between. The main job also
+runs at login and daily at --start, so a lost timer cannot stop it for good.
 
   usage-ping install [--start 6] [--end 24] [--only claude,codex,gemini]
   usage-ping status      show each window, sends nothing
@@ -26,9 +27,11 @@ import subprocess
 import sys
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 LABEL = "com.worker-skills.usage-ping"
+NEXT_LABEL = LABEL + ".next"
+DOMAIN = f"gui/{os.getuid()}"
 WINDOW = 5 * 3600
 GRACE = 60  # wait this long past a reset before pinging
 RETRY = 30 * 60  # wait this long after a failure
@@ -38,6 +41,7 @@ STATE_DIR = os.path.join(HOME, ".local/state/usage-ping")
 STATE = os.path.join(STATE_DIR, "state.json")
 LOG = os.path.join(STATE_DIR, "usage-ping.log")
 WORK = os.path.join(STATE_DIR, "empty")  # pings run here, away from any project
+NEXT_PLIST = os.path.join(STATE_DIR, "next.plist")
 PLIST = os.path.join(HOME, "Library/LaunchAgents", LABEL + ".plist")
 INSTALLED = os.path.join(HOME, ".claude/bin/usage-ping")
 
@@ -255,6 +259,36 @@ def tick(names, start, end, force=False):
     return 1 if failed else 0
 
 
+def next_run(state, names, now, start, end):
+    """The first whole minute, inside active hours, when a window needs a ping."""
+    due = min((state.get(name) or {}).get("next", now) for name in names)
+    when = datetime.fromtimestamp((max(due, now) // 60 + 1) * 60)
+    if not start <= when.hour < end:
+        if when.hour >= end:
+            when += timedelta(days=1)
+        when = when.replace(hour=start, minute=0)
+    return when
+
+
+def book_next(names, start, end):
+    """Book a timer that starts the main job. A job cannot replace its own timer."""
+    when = next_run(load_state(), names, time.time(), start, end)
+    with open(NEXT_PLIST, "wb") as fh:
+        plistlib.dump({
+            "Label": NEXT_LABEL,
+            "ProgramArguments": ["/bin/launchctl", "kickstart", f"{DOMAIN}/{LABEL}"],
+            # A calendar time missed during sleep runs on wake.
+            "StartCalendarInterval": {
+                "Month": when.month, "Day": when.day, "Hour": when.hour, "Minute": when.minute,
+            },
+        }, fh)
+    error = load_job(NEXT_LABEL, NEXT_PLIST)
+    if error:
+        log("timer", f"FAILED to book {when:%a %H:%M}: {error}")
+        return 1
+    return 0
+
+
 def status(names):
     state, now = load_state(), time.time()
     for name in names:
@@ -268,13 +302,30 @@ def status(names):
         if saved.get("error"):
             text += f" | last ping failed: {saved['error']}"
         print(f"{name:<7} {text}")
-    loaded = launchctl("print", f"gui/{os.getuid()}/{LABEL}").returncode == 0
-    print(f"timer   {'on' if loaded else 'off'}")
+    text = "off"
+    if launchctl("print", f"{DOMAIN}/{LABEL}").returncode == 0:
+        text = "on, but no next run booked"
+        if launchctl("print", f"{DOMAIN}/{NEXT_LABEL}").returncode == 0:
+            with open(NEXT_PLIST, "rb") as fh:
+                at = plistlib.load(fh)["StartCalendarInterval"]
+            text = f"on, next run {at['Month']}/{at['Day']} {at['Hour']:02}:{at['Minute']:02}"
+    print(f"timer   {text}")
     return 0
 
 
 def launchctl(*args):
     return subprocess.run(["launchctl", *args], capture_output=True, text=True)
+
+
+def load_job(label, plist):
+    """Replace a launchd job. Returns an error message, or None."""
+    launchctl("bootout", f"{DOMAIN}/{label}")
+    for _ in range(20):  # bootout returns before the old job is fully gone
+        done = launchctl("bootstrap", DOMAIN, plist)
+        if done.returncode == 0:
+            return None
+        time.sleep(0.5)
+    return done.stderr.strip() or f"launchctl exited {done.returncode}"
 
 
 def install(names, start, end):
@@ -307,8 +358,7 @@ def install(names, start, end):
             "--start", str(start), "--end", str(end), "--only", ",".join(names),
         ],
         "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(path))},
-        # Unlike StartInterval, a calendar time missed during sleep runs on wake.
-        "StartCalendarInterval": [{"Minute": m} for m in range(0, 60, 5)],
+        "StartCalendarInterval": {"Hour": start, "Minute": 0},
         "RunAtLoad": True,
         "StandardOutPath": "/dev/null",
         "StandardErrorPath": os.path.join(STATE_DIR, "launchd.err"),
@@ -316,22 +366,17 @@ def install(names, start, end):
     os.makedirs(os.path.dirname(PLIST), exist_ok=True)
     with open(PLIST, "wb") as fh:
         plistlib.dump(job, fh)
-    domain = f"gui/{os.getuid()}"
-    launchctl("bootout", f"{domain}/{LABEL}")
-    for _ in range(20):  # bootout returns before the old job is fully gone
-        done = launchctl("bootstrap", domain, PLIST)
-        if done.returncode == 0:
-            break
-        time.sleep(0.5)
-    else:
-        sys.exit(f"usage-ping: launchctl bootstrap failed: {done.stderr.strip()}")
+    error = load_job(LABEL, PLIST)
+    if error:
+        sys.exit(f"usage-ping: launchctl bootstrap failed: {error}")
     print(f"Timer on for {', '.join(names)}, {start}:00 to {end}:00. Log: {LOG}")
     return 0
 
 
 def uninstall():
-    launchctl("bootout", f"gui/{os.getuid()}/{LABEL}")
-    for path in (PLIST, INSTALLED):
+    for label in (LABEL, NEXT_LABEL):
+        launchctl("bootout", f"{DOMAIN}/{label}")
+    for path in (PLIST, NEXT_PLIST, INSTALLED):
         if os.path.exists(path):
             os.remove(path)
     print(f"Timer removed. Log kept in {STATE_DIR}")
@@ -362,7 +407,10 @@ def main():
         return uninstall()
     if args.command == "status":
         return status(names)
-    return tick(names, args.start, args.end, force=args.command == "ping")
+    if args.command == "ping":
+        return tick(names, args.start, args.end, force=True)
+    failed = tick(names, args.start, args.end)
+    return book_next(names, args.start, args.end) or failed
 
 
 if __name__ == "__main__":
