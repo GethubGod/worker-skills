@@ -1,0 +1,369 @@
+#!/usr/bin/env python3
+"""Keep the 5-hour usage windows of Claude, Codex and Gemini rolling (macOS).
+
+A window opens with the first message after the last one expired. launchd runs
+`tick` every 5 minutes; when a window has expired, tick sends one tiny message
+to open the next. Ticks inside an open window read a local file and exit.
+
+  usage-ping install [--start 6] [--end 24] [--only claude,codex,gemini]
+  usage-ping status      show each window, sends nothing
+  usage-ping ping        ping now, even inside an open window
+  usage-ping tick        what launchd runs
+  usage-ping uninstall   remove the timer, keep the log
+
+No new window is opened outside --start/--end (local hours). Weekly limits are
+separate: this moves 5-hour resets earlier, it does not add weekly usage.
+State and log: ~/.local/state/usage-ping/
+"""
+
+import argparse
+import fcntl
+import json
+import os
+import plistlib
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from datetime import datetime
+
+LABEL = "com.worker-skills.usage-ping"
+WINDOW = 5 * 3600
+GRACE = 60  # wait this long past a reset before pinging
+RETRY = 30 * 60  # wait this long after a failure
+PROMPT = "Reply with only: ok"
+HOME = os.path.expanduser("~")
+STATE_DIR = os.path.join(HOME, ".local/state/usage-ping")
+STATE = os.path.join(STATE_DIR, "state.json")
+LOG = os.path.join(STATE_DIR, "usage-ping.log")
+WORK = os.path.join(STATE_DIR, "empty")  # pings run here, away from any project
+PLIST = os.path.join(HOME, "Library/LaunchAgents", LABEL + ".plist")
+INSTALLED = os.path.join(HOME, ".claude/bin/usage-ping")
+
+
+class PingError(Exception):
+    pass
+
+
+def run(cmd, timeout=120):
+    try:
+        done = subprocess.run(
+            cmd, cwd=WORK, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout
+        )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        raise PingError(str(err)) from err
+    return done.returncode, done.stdout, done.stderr
+
+
+def checked(cmd):
+    code, out, err = run(cmd)
+    if code != 0:
+        raise PingError(f"{cmd[0]} exited {code}: {(err or out).strip()[-300:]}")
+    return out
+
+
+def json_lines(text):
+    for line in text.splitlines():
+        try:
+            item = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(item, dict):
+            yield item
+
+
+# Each ping_* sends one message. Each read_* returns the open window's reset
+# time, or None when no window is open, without sending a message.
+
+
+def ping_claude():
+    """Claude has no free read, but every reply carries the reset time."""
+    code, out, err = run(
+        ["claude", "-p", PROMPT, "--model", "haiku", "--safe-mode", "--tools", "",
+         "--strict-mcp-config", "--no-session-persistence",
+         "--output-format", "stream-json", "--verbose"]
+    )
+    reset, ok = None, False
+    for item in json_lines(out):
+        if item.get("type") == "rate_limit_event":
+            info = item.get("rate_limit_info") or {}
+            window = (info.get("unifiedWindows") or {}).get("five_hour") or {}
+            if window.get("resetsAt"):
+                reset = window["resetsAt"]
+            elif info.get("rateLimitType") == "five_hour":
+                reset = info.get("resetsAt")
+        elif item.get("type") == "result":
+            ok = not item.get("is_error")
+    if code != 0 or not ok:
+        raise PingError(f"claude exited {code}: {(err or out).strip()[-300:]}")
+    return reset
+
+
+def ping_codex():
+    resolver = os.path.join(os.path.dirname(os.path.realpath(__file__)), "codex-model")
+    model = checked([resolver, "luna"]).strip()
+    checked(
+        ["codex", "exec", "--skip-git-repo-check", "--ephemeral", "-s", "read-only",
+         "-m", model, "-c", "model_reasoning_effort=low", PROMPT]
+    )
+
+
+def read_codex():
+    try:
+        proc = subprocess.Popen(
+            ["codex", "app-server"], cwd=WORK, text=True,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+    except OSError as err:
+        raise PingError(str(err)) from err
+    timer = threading.Timer(30, proc.kill)
+    timer.start()
+
+    def send(message):
+        proc.stdin.write(json.dumps(message) + "\n")
+        proc.stdin.flush()
+
+    try:
+        send({"id": 1, "method": "initialize",
+              "params": {"clientInfo": {"name": "usage-ping", "version": "1"}}})
+        for line in proc.stdout:
+            for item in json_lines(line):
+                if item.get("id") == 1:
+                    send({"method": "initialized"})
+                    send({"id": 2, "method": "account/rateLimits/read"})
+                elif item.get("id") == 2:
+                    if "result" not in item:
+                        raise PingError(f"codex limits: {item.get('error')}")
+                    return codex_reset(item["result"].get("rateLimits") or {}, time.time())
+        raise PingError("codex app-server closed without reporting limits")
+    except OSError as err:
+        raise PingError(f"codex app-server: {err}") from err
+    finally:
+        timer.cancel()
+        proc.kill()
+        proc.wait()
+
+
+def codex_reset(limits, now):
+    for key in ("primary", "secondary"):
+        window = limits.get(key) or {}
+        if window.get("windowDurationMins") == WINDOW // 60:
+            reset = window.get("resetsAt")
+            # With no window open, Codex reports "five hours from now".
+            return reset if reset and reset - now < WINDOW - 30 else None
+    raise PingError("codex reports no 5-hour window on this plan")
+
+
+def ping_gemini():
+    models = [line.split()[0] for line in checked(["agy", "models"]).splitlines() if line.strip()]
+    low = [m for m in models if m.startswith("gemini-") and m.endswith("-low")]
+    if not low:
+        raise PingError("agy lists no low-effort Gemini model right now")
+    out = checked(
+        ["agy", "-p", PROMPT, "--model", low[0], "--mode", "plan", "--sandbox",
+         "--output-format", "json", "--print-timeout", "90s"]
+    )
+    if not any(item.get("status") == "SUCCESS" for item in json_lines(out)):
+        raise PingError(f"agy: {out.strip()[-300:]}")
+
+
+def read_gemini():
+    for item in json_lines(checked(["agy", "usage", "--json"])):
+        for group in ((item.get("command") or {}).get("data") or {}).get("groups") or []:
+            for bucket in group.get("buckets") or []:
+                if bucket.get("id") == "gemini-5h":
+                    stamp = bucket.get("reset_time")
+                    if not stamp:
+                        return None
+                    return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
+    raise PingError("agy reports no 5-hour Gemini window")
+
+
+PROVIDERS = {
+    "claude": (ping_claude, None),
+    "codex": (ping_codex, read_codex),
+    "gemini": (ping_gemini, read_gemini),
+}
+
+
+def load_state():
+    try:
+        with open(STATE, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(state):
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, indent=2)
+    os.replace(tmp, STATE)
+
+
+def clock(stamp):
+    return datetime.fromtimestamp(stamp).strftime("%a %H:%M")
+
+
+def log(name, message):
+    line = f"{datetime.now():%Y-%m-%d %H:%M:%S} {name:<7} {' '.join(message.split())}"
+    print(line)
+    with open(LOG, "a", encoding="utf-8") as fh:
+        fh.write(line + "\n")
+
+
+def advance(name, now, force=False):
+    """Make sure one provider has an open window. Returns its new state."""
+    ping, read = PROVIDERS[name]
+    try:
+        if read and not force:
+            reset = read()
+            if reset and reset > now:
+                log(name, f"window already open, resets {clock(reset)}")
+                return {"reset": reset, "next": reset + GRACE}
+        reset = ping()
+        if read:
+            reset = read()
+    except (PingError, ValueError) as err:
+        log(name, f"FAILED, retry after {clock(now + RETRY)}: {err}")
+        return {"next": now + RETRY, "error": str(err)}
+    if reset and reset > now:
+        log(name, f"ok, resets {clock(reset)}")
+    else:
+        reset = now + WINDOW
+        log(name, f"ok, no reset time reported, assuming {clock(reset)}")
+    return {"reset": reset, "next": reset + GRACE}
+
+
+def tick(names, start, end, force=False):
+    failed = False
+    with open(os.path.join(STATE_DIR, "lock"), "w", encoding="utf-8") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = load_state()
+        for name in names:
+            now = time.time()
+            if not force:
+                if not start <= datetime.fromtimestamp(now).hour < end:
+                    break
+                if now < (state.get(name) or {}).get("next", 0):
+                    continue
+            state[name] = advance(name, now, force)
+            failed = failed or "error" in state[name]
+            save_state(state)
+    return 1 if failed else 0
+
+
+def status(names):
+    state, now = load_state(), time.time()
+    for name in names:
+        read = PROVIDERS[name][1]
+        saved = state.get(name) or {}
+        try:
+            reset = read() if read else saved.get("reset")
+            text = f"open, resets {clock(reset)}" if reset and reset > now else "no open window known"
+        except (PingError, ValueError) as err:
+            text = f"cannot read: {err}"
+        if saved.get("error"):
+            text += f" | last ping failed: {saved['error']}"
+        print(f"{name:<7} {text}")
+    loaded = launchctl("print", f"gui/{os.getuid()}/{LABEL}").returncode == 0
+    print(f"timer   {'on' if loaded else 'off'}")
+    return 0
+
+
+def launchctl(*args):
+    return subprocess.run(["launchctl", *args], capture_output=True, text=True)
+
+
+def install(names, start, end):
+    source = os.path.realpath(__file__)
+    target_dir = os.path.dirname(INSTALLED)
+    os.makedirs(target_dir, exist_ok=True)
+    for name in ("usage-ping", "codex-model"):
+        src, dst = os.path.join(os.path.dirname(source), name), os.path.join(target_dir, name)
+        if os.path.realpath(dst) != os.path.realpath(src):
+            shutil.copy2(src, dst + ".tmp")
+            os.replace(dst + ".tmp", dst)
+
+    tools = {"claude": "claude", "codex": "codex", "gemini": "agy"}
+    path = []
+    for name in names:
+        found = shutil.which(tools[name])
+        if not found:
+            sys.exit(f"usage-ping: {tools[name]} is not on PATH; install it or leave {name} out with --only")
+        path.append(os.path.dirname(found))
+    node = shutil.which("node")
+    if node:
+        path.append(os.path.dirname(node))
+    path += ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+
+    job = {
+        "Label": LABEL,
+        # caffeinate keeps a Mac that only just woke up awake until the pings finish.
+        "ProgramArguments": [
+            "/usr/bin/caffeinate", "-i", "/usr/bin/python3", INSTALLED, "tick",
+            "--start", str(start), "--end", str(end), "--only", ",".join(names),
+        ],
+        "EnvironmentVariables": {"PATH": ":".join(dict.fromkeys(path))},
+        # Unlike StartInterval, a calendar time missed during sleep runs on wake.
+        "StartCalendarInterval": [{"Minute": m} for m in range(0, 60, 5)],
+        "RunAtLoad": True,
+        "StandardOutPath": "/dev/null",
+        "StandardErrorPath": os.path.join(STATE_DIR, "launchd.err"),
+    }
+    os.makedirs(os.path.dirname(PLIST), exist_ok=True)
+    with open(PLIST, "wb") as fh:
+        plistlib.dump(job, fh)
+    domain = f"gui/{os.getuid()}"
+    launchctl("bootout", f"{domain}/{LABEL}")
+    for _ in range(20):  # bootout returns before the old job is fully gone
+        done = launchctl("bootstrap", domain, PLIST)
+        if done.returncode == 0:
+            break
+        time.sleep(0.5)
+    else:
+        sys.exit(f"usage-ping: launchctl bootstrap failed: {done.stderr.strip()}")
+    print(f"Timer on for {', '.join(names)}, {start}:00 to {end}:00. Log: {LOG}")
+    return 0
+
+
+def uninstall():
+    launchctl("bootout", f"gui/{os.getuid()}/{LABEL}")
+    for path in (PLIST, INSTALLED):
+        if os.path.exists(path):
+            os.remove(path)
+    print(f"Timer removed. Log kept in {STATE_DIR}")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("command", choices=["install", "status", "ping", "tick", "uninstall"])
+    parser.add_argument("--start", type=int, default=6, help="first hour to open windows (default 6)")
+    parser.add_argument("--end", type=int, default=24, help="hour to stop opening windows (default 24)")
+    parser.add_argument("--only", default=",".join(PROVIDERS), help="comma-separated providers")
+    args = parser.parse_args()
+
+    names = [n.strip() for n in args.only.split(",") if n.strip()]
+    unknown = [n for n in names if n not in PROVIDERS]
+    if unknown or not names:
+        parser.error(f"--only takes {', '.join(PROVIDERS)}")
+    if not 0 <= args.start < args.end <= 24:
+        parser.error("need 0 <= --start < --end <= 24")
+
+    os.makedirs(WORK, exist_ok=True)
+    if args.command == "install":
+        return install(names, args.start, args.end)
+    if args.command == "uninstall":
+        return uninstall()
+    if args.command == "status":
+        return status(names)
+    return tick(names, args.start, args.end, force=args.command == "ping")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
