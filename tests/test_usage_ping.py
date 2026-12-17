@@ -121,10 +121,16 @@ class ParseTest(unittest.TestCase):
                 up.ping_claude()
 
     def test_gemini_reads_its_own_bucket(self):
-        out = ('{"command":{"data":{"groups":[{"buckets":[{"id":"3p-5h"},'
-               '{"id":"gemini-5h","reset_time":"2026-12-16T22:17:07Z"}]}]}}}')
+        self.assertEqual(self.gemini(0.998), 1797459427)
+
+    def test_gemini_unused_window_counts_as_closed(self):
+        self.assertIsNone(self.gemini(1))
+
+    def gemini(self, remaining):
+        out = ('{"command":{"data":{"groups":[{"buckets":[{"id":"3p-5h"},{"id":"gemini-5h",'
+               '"reset_time":"2026-12-16T22:17:07Z","remaining_fraction":%s}]}]}}}' % remaining)
         with mock.patch.object(up, "checked", return_value=out):
-            self.assertEqual(up.read_gemini(), 1797459427)
+            return up.read_gemini()
 
 
 if __name__ == "__main__":

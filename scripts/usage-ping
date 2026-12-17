@@ -154,8 +154,9 @@ def codex_reset(limits, now):
         window = limits.get(key) or {}
         if window.get("windowDurationMins") == WINDOW // 60:
             reset = window.get("resetsAt")
-            # With no window open, Codex reports "five hours from now".
-            return reset if reset and reset - now < WINDOW - 30 else None
+            # With no window open, Codex reports "five hours from now". The margin
+            # covers a stale answer; at worst it costs one spare ping.
+            return reset if reset and reset - now < WINDOW - 600 else None
     raise PingError("codex reports no 5-hour window on this plan")
 
 
@@ -178,7 +179,9 @@ def read_gemini():
             for bucket in group.get("buckets") or []:
                 if bucket.get("id") == "gemini-5h":
                     stamp = bucket.get("reset_time")
-                    if not stamp:
+                    # Unused quota means no window is open; agy may still report a
+                    # reset time then, but it slides along at "five hours from now".
+                    if not stamp or bucket.get("remaining_fraction", 1) >= 1:
                         return None
                     return datetime.fromisoformat(stamp.replace("Z", "+00:00")).timestamp()
     raise PingError("agy reports no 5-hour Gemini window")
@@ -237,7 +240,7 @@ def advance(name, now, force=False):
         log(name, f"ok, resets {clock(reset)}")
     else:
         reset = now + WINDOW
-        log(name, f"ok, no reset time reported, assuming {clock(reset)}")
+        log(name, f"ok, new window, resets about {clock(reset)}")
     return {"reset": reset, "next": reset + GRACE}
 
 
@@ -295,7 +298,7 @@ def status(names):
         read = PROVIDERS[name][1]
         saved = state.get(name) or {}
         try:
-            reset = read() if read else saved.get("reset")
+            reset = (read() if read else None) or saved.get("reset")
             text = f"open, resets {clock(reset)}" if reset and reset > now else "no open window known"
         except (PingError, ValueError) as err:
             text = f"cannot read: {err}"
