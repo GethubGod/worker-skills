@@ -30,6 +30,7 @@ import plistlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -41,6 +42,7 @@ NEXT_LABEL = LABEL + ".next"
 DOMAIN = f"gui/{os.getuid()}"
 WINDOW = 5 * 3600
 GRACE = 60  # wait this long past a reset before pinging
+BOOKING = 30  # load_job gives up after this long
 RETRY = 30 * 60  # wait this long after a failure
 PROMPT = "Reply with only: ok"
 HOME = os.path.expanduser("~")
@@ -192,7 +194,7 @@ def usage_codex():
                     send({"method": "initialized"})
                     send({"id": 2, "method": "account/rateLimits/read"})
                 elif item.get("id") == 2:
-                    if "result" not in item:
+                    if not isinstance(item.get("result"), dict):
                         raise PingError(f"codex limits: {item.get('error')}")
                     return codex_usage(item["result"].get("rateLimits") or {}, time.time())
         raise PingError("codex app-server closed without reporting limits")
@@ -212,7 +214,8 @@ def codex_usage(limits, now):
             usage["used"] = window.get("usedPercent")
             # With no window open, Codex reports "five hours from now". The margin
             # covers a stale answer; at worst it costs one spare ping.
-            usage["reset"] = reset if reset and reset - now < WINDOW - 600 else None
+            is_open = reset and (usage["used"] or reset - now < WINDOW - 600)
+            usage["reset"] = reset if is_open else None
         elif window:
             usage["week"] = window.get("usedPercent")
             usage["week_reset"] = window.get("resetsAt")
@@ -239,14 +242,16 @@ def usage_gemini():
     for item in json_lines(checked(["agy", "usage", "--json"])):
         for group in ((item.get("command") or {}).get("data") or {}).get("groups") or []:
             for bucket in group.get("buckets") or []:
-                left = bucket.get("remaining_fraction", 1)
-                used = round((1 - left) * 100)
+                if bucket.get("id") not in ("gemini-5h", "gemini-weekly"):
+                    continue
+                left = bucket.get("remaining_fraction")
+                used = None if left is None else round((1 - left) * 100)
                 reset = iso_stamp(bucket.get("reset_time"))
-                if bucket.get("id") == "gemini-5h":
+                if bucket["id"] == "gemini-5h":
                     # Unused quota means no window is open; agy may still report a
                     # reset time then, but it slides along at "five hours from now".
-                    usage.update(used=used, reset=reset if left < 1 else None)
-                elif bucket.get("id") == "gemini-weekly":
+                    usage.update(used=used, reset=reset if left is not None and left < 1 else None)
+                else:
                     usage.update(week=used, week_reset=reset)
     if "reset" not in usage:
         raise PingError("agy reports no 5-hour Gemini window")
@@ -254,7 +259,10 @@ def usage_gemini():
 
 
 def iso_stamp(text):
-    return datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp() if text else None
+    if not text:
+        return None
+    # Python 3.9 only reads some lengths of fractional seconds, so drop them.
+    return datetime.fromisoformat(re.sub(r"\.\d+", "", text).replace("Z", "+00:00")).timestamp()
 
 
 PROVIDERS = {
@@ -277,7 +285,7 @@ def load_json(path):
 
 
 def save_json(path, data):
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=2)
     os.replace(tmp, path)
@@ -285,8 +293,21 @@ def save_json(path, data):
 
 def load_config():
     config = {"enabled": False, "start": 6, "end": 24, "tools": list(PROVIDERS), "path": ""}
-    config.update(load_json(CONFIG))
+    for key, value in load_json(CONFIG).items():
+        if key in config and type(value) is type(config[key]):
+            config[key] = value
+    config["tools"] = [name for name in PROVIDERS if name in config["tools"]]
     return config
+
+
+def load_state():
+    """state.json without anything of the wrong type, so a bad file only costs a ping."""
+    state = {name: one for name, one in load_json(STATE).items() if isinstance(one, dict)}
+    for name in PROVIDERS:
+        for key in ("reset", "next", "pinged"):
+            if not isinstance(state.get(name, {}).get(key, 0), (int, float)):
+                del state[name][key]
+    return state
 
 
 def clock(stamp):
@@ -300,9 +321,13 @@ def log(name, message):
         fh.write(line + "\n")
 
 
-def locked():
-    """Hold while changing state.json, so the app and the timer take turns."""
-    lock = open(os.path.join(STATE_DIR, "lock"), "w", encoding="utf-8")
+def locked(name="lock"):
+    """Make the app, the timer and manual commands take turns.
+
+    "lock" guards state.json and is held during pings. "config-lock" guards
+    config.json and the launchd jobs. Take "lock" first when both are needed.
+    """
+    lock = open(os.path.join(STATE_DIR, name), "w", encoding="utf-8")
     fcntl.flock(lock, fcntl.LOCK_EX)
     return lock
 
@@ -327,22 +352,30 @@ def advance(name, now, saved, force=False):
             log(name, f"window already open, resets {clock(reset)}")
             return {"reset": reset, "next": reset + GRACE, "pinged": pinged}
     try:
-        reset = PROVIDERS[name][0]() or open_reset(name, now)
+        # Only Claude reports the exact time. The others are read when it is due.
+        reset = float(PROVIDERS[name][0]() or time.time() + WINDOW)
     except Exception as err:  # whatever went wrong, the next run must still be booked
         log(name, f"FAILED, retry after {clock(now + RETRY)}: {err}")
         return {"reset": saved.get("reset"), "next": now + RETRY, "error": str(err), "pinged": pinged}
-    if reset and reset > now:
-        log(name, f"ok, resets {clock(reset)}")
-    else:
-        reset = now + WINDOW
-        log(name, f"ok, new window, resets about {clock(reset)}")
+    log(name, f"ok, resets {clock(reset)}")
     return {"reset": reset, "next": reset + GRACE, "pinged": now}
+
+
+def wait_for_network():
+    """A Mac that just woke up needs a few seconds to get back online."""
+    for _ in range(10):
+        try:
+            socket.getaddrinfo("api.anthropic.com", 443)
+            return
+        except OSError:
+            time.sleep(3)
 
 
 def tick(names, start, end, force=False):
     failed = False
+    ready = False
     with locked():
-        state = load_json(STATE)
+        state = load_state()
         for name in names:
             now = time.time()
             saved = state.get(name) or {}
@@ -351,6 +384,11 @@ def tick(names, start, end, force=False):
                     break
                 if not is_due(saved, now):
                     continue
+            if not ready:
+                # Keeps a Mac that only just woke up awake until this process ends.
+                subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())])
+                wait_for_network()
+                now, ready = time.time(), True
             state[name] = advance(name, now, saved, force)
             failed = failed or "error" in state[name]
             save_json(STATE, state)
@@ -366,7 +404,8 @@ def next_run(state, names, now, start, end):
     """The first whole minute, inside active hours, when a window needs a ping."""
     saved = [state.get(name) or {} for name in names]
     due = min(now if is_due(one, now) else one["next"] for one in saved)
-    when = datetime.fromtimestamp((max(due, now) // 60 + 1) * 60)
+    # launchd skips a minute that has begun, so leave time to book it.
+    when = datetime.fromtimestamp((max(due, now + BOOKING) // 60 + 1) * 60)
     if not start <= when.hour < end:
         if when.hour >= end:
             when += timedelta(days=1)
@@ -374,11 +413,13 @@ def next_run(state, names, now, start, end):
     return when
 
 
-def book_next(config):
+def book_next():
     """Book a timer that starts the main job. A job cannot replace its own timer."""
-    names = config["tools"]
-    with locked():
-        state = load_json(STATE)
+    with locked(), locked("config-lock"):
+        config, state = load_config(), load_state()
+        names = config["tools"]
+        if not config["enabled"]:
+            return 0
         if not names:
             launchctl("bootout", f"{DOMAIN}/{NEXT_LABEL}")
             state.pop("timer", None)
@@ -411,7 +452,7 @@ def launchctl(*args):
 def load_job(label, plist):
     """Replace a launchd job. Returns an error message, or None."""
     launchctl("bootout", f"{DOMAIN}/{label}")
-    for _ in range(20):  # bootout returns before the old job is fully gone
+    for _ in range(BOOKING * 2):  # bootout returns before the old job is fully gone
         done = launchctl("bootstrap", DOMAIN, plist)
         if done.returncode == 0:
             return None
@@ -436,21 +477,29 @@ def apply(config):
         return 0
     if not os.path.exists(INSTALLED):
         sys.exit("usage-ping: not installed; run scripts/usage-ping install first")
-    os.makedirs(os.path.dirname(PLIST), exist_ok=True)
-    with open(PLIST, "wb") as fh:
-        plistlib.dump({
-            "Label": LABEL,
-            # caffeinate keeps a Mac that only just woke up awake until the pings finish.
-            "ProgramArguments": ["/usr/bin/caffeinate", "-i", "/usr/bin/python3", INSTALLED, "tick"],
-            "StartCalendarInterval": {"Hour": config["start"], "Minute": 0},
-            "RunAtLoad": True,
-            "ProcessType": "Background",  # efficiency cores, low priority disk access
-            "StandardOutPath": "/dev/null",
-            "StandardErrorPath": os.path.join(STATE_DIR, "launchd.err"),
-        }, fh)
-    error = load_job(LABEL, PLIST)
-    if error:
-        sys.exit(f"usage-ping: launchctl bootstrap failed: {error}")
+    job = plistlib.dumps({
+        "Label": LABEL,
+        "ProgramArguments": ["/usr/bin/python3", INSTALLED, "tick"],
+        "StartCalendarInterval": {"Hour": config["start"], "Minute": 0},
+        "RunAtLoad": True,
+        "ProcessType": "Background",  # efficiency cores, low priority disk access
+        "StandardOutPath": "/dev/null",
+        "StandardErrorPath": os.path.join(STATE_DIR, "launchd.err"),
+    })
+    current = b""
+    if os.path.exists(PLIST):
+        with open(PLIST, "rb") as fh:
+            current = fh.read()
+    if job == current and is_loaded(LABEL):
+        # Leaves a ping that is under way alone; it reads the new settings when done.
+        launchctl("kickstart", f"{DOMAIN}/{LABEL}")
+    else:
+        os.makedirs(os.path.dirname(PLIST), exist_ok=True)
+        with open(PLIST, "wb") as fh:
+            fh.write(job)
+        error = load_job(LABEL, PLIST)
+        if error:
+            sys.exit(f"usage-ping: launchctl bootstrap failed: {error}")
     print(f"Timer on for {', '.join(config['tools']) or 'no tools'}, {config['start']}:00 to {config['end']}:00")
     return 0
 
@@ -533,8 +582,11 @@ def read_all(names):
 
 def status(config, names, as_json):
     usage = read_all(names)
-    state, now = load_json(STATE), time.time()
-    timer_ok = is_loaded(LABEL) and (not config["tools"] or is_loaded(NEXT_LABEL))
+    state, now = load_state(), time.time()
+    main_job = launchctl("print", f"{DOMAIN}/{LABEL}").stdout
+    # While the main job runs, the next timer is not booked yet.
+    timer_ok = "state = running" in main_job or bool(
+        main_job and (not config["tools"] or is_loaded(NEXT_LABEL)))
     if as_json:
         print(json.dumps({"usage": usage, "timer_ok": timer_ok, "wake_hour": wake_hour()}))
         return 0
@@ -579,37 +631,52 @@ def main():
         parser.error("use: wake on, or wake off")
 
     os.makedirs(WORK, exist_ok=True)
-    config = load_config()
-    if config["path"]:
-        os.environ["PATH"] = os.environ.get("PATH", "") + ":" + config["path"]
-    names = config["tools"]
-    if args.only is not None:
-        names = [n.strip() for n in args.only.split(",") if n.strip()]
-        if [n for n in names if n not in PROVIDERS]:
-            parser.error(f"--only takes {', '.join(PROVIDERS)}")
-    if args.command in ("install", "config"):
-        config["tools"] = [n for n in PROVIDERS if n in names]
-        config["start"] = config["start"] if args.start is None else args.start
-        config["end"] = config["end"] if args.end is None else args.end
-        if not 0 <= config["start"] < config["end"] <= 24:
-            parser.error("need 0 <= --start < --end <= 24")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # so a running CLI is stopped too
+    if args.command in ("install", "config", "on", "off", "uninstall"):
+        with locked("config-lock"):
+            return change(args, parser)
 
-    if args.command == "install":
-        return install(config)
-    if args.command == "config":
-        return apply(config)
-    if args.command in ("on", "off"):
-        return apply(dict(config, enabled=args.command == "on"))
-    if args.command == "uninstall":
-        return uninstall(config)
+    config = load_config()
+    use_saved_path(config)
+    names = config["tools"] if args.only is None else parse_tools(args.only, parser)
     if args.command == "wake":
         return wake(args.value == "on", config["start"])
     if args.command == "status":
         return status(config, names, args.json)
-    failed = tick(names, config["start"], config["end"], force=args.command == "ping")
-    # Turned off meanwhile, so leave no timer behind.
+    failed = 1
+    try:
+        failed = tick(names, config["start"], config["end"], force=args.command == "ping")
+    finally:
+        unbooked = book_next()
+    return unbooked or failed
+
+
+def use_saved_path(config):
+    if config["path"]:
+        os.environ["PATH"] = os.environ.get("PATH", "") + ":" + config["path"]
+
+
+def parse_tools(text, parser):
+    names = [name.strip() for name in text.split(",") if name.strip()]
+    if [name for name in names if name not in PROVIDERS]:
+        parser.error(f"--only takes {', '.join(PROVIDERS)}")
+    return [name for name in PROVIDERS if name in names]
+
+
+def change(args, parser):
     config = load_config()
-    return (book_next(config) if config["enabled"] else 0) or failed
+    if args.command in ("on", "off"):
+        return apply(dict(config, enabled=args.command == "on"))
+    if args.command == "uninstall":
+        return uninstall(config)
+    if args.only is not None:
+        config["tools"] = parse_tools(args.only, parser)
+    config["start"] = config["start"] if args.start is None else args.start
+    config["end"] = config["end"] if args.end is None else args.end
+    if not 0 <= config["start"] < config["end"] <= 24:
+        parser.error("need 0 <= --start < --end <= 24")
+    use_saved_path(config)
+    return install(config) if args.command == "install" else apply(config)
 
 
 if __name__ == "__main__":

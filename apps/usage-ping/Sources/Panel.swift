@@ -66,6 +66,7 @@ struct Panel: View {
         guard !model.config.tools.isEmpty else { return "No tools selected" }
         guard let next = model.state.timer else { return "Checking windows" }
         let date = Date(timeIntervalSince1970: next.at)
+        guard date > model.now else { return "Checking windows" }
         let time = date.formatted(date: .omitted, time: .shortened)
         if Calendar.current.isDate(date, inSameDayAs: model.now) { return "Next ping \(time), \(next.tool.name)" }
         return "Next ping tomorrow, \(time)"

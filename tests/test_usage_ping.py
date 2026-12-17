@@ -38,7 +38,8 @@ class PretendTool(unittest.TestCase):
             patch = mock.patch.object(up, target, value)
             patch.start()
             self.addCleanup(patch.stop)
-        for patch in (mock.patch.object(up.time, "time", lambda: self.now), mock.patch("builtins.print")):
+        for patch in (mock.patch.object(up.time, "time", lambda: self.now), mock.patch("builtins.print"),
+                      mock.patch.object(up, "wait_for_network"), mock.patch.object(up.subprocess, "Popen")):
             patch.start()
             self.addCleanup(patch.stop)
 
@@ -48,7 +49,6 @@ class PretendTool(unittest.TestCase):
 
 class TickTest(PretendTool):
     def test_pings_once_per_window(self):
-        self.read.side_effect = [None, NOON + 5 * HOUR, None, NOON + 11 * HOUR]
         self.tick()
         self.now = NOON + 5 * HOUR
         self.tick()  # inside the grace minute
@@ -102,6 +102,18 @@ class TickTest(PretendTool):
         up.save_json(up.STATE, {"codex": {"next": NOON + 400 * 24 * HOUR}})
         self.tick()
         self.ping.assert_called_once()
+
+    def test_damaged_state_file_costs_one_ping(self):
+        for bad in ({"codex": {"next": None}}, {"codex": {"next": "soon", "reset": []}}, {"codex": 5}, {"timer": 1}):
+            self.ping.reset_mock()
+            up.save_json(up.STATE, bad)
+            self.assertEqual(self.tick(), 0)
+            self.ping.assert_called_once()
+            up.next_run(up.load_state(), ["codex"], self.now, 6, 24)
+
+    def test_reset_of_the_wrong_type_is_a_failure(self):
+        self.ping.return_value = "2026-12-16T22:00:00Z"
+        self.assertEqual(self.tick(), 1)
 
     def test_force_ignores_open_window(self):
         self.read.return_value = NOON + 2 * HOUR
@@ -171,6 +183,10 @@ class NextRunTest(unittest.TestCase):
         when = self.at(NOON, claude=NOON + HOUR + 9, codex=NOON + 2 * HOUR)
         self.assertEqual(when, datetime(2026, 12, 16, 13, 1))
 
+    def test_leaves_time_to_book_the_minute(self):
+        late = NOON + 59.5
+        self.assertEqual(self.at(late, claude=late, codex=late), datetime(2026, 12, 16, 12, 2))
+
     def test_overdue_or_unknown_runs_next_minute(self):
         self.assertEqual(self.at(NOON, claude=NOON - HOUR, codex=NOON + HOUR), datetime(2026, 12, 16, 12, 1))
         self.assertEqual(self.at(NOON, claude=NOON + HOUR), datetime(2026, 12, 16, 12, 1))
@@ -200,6 +216,10 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(up.codex_usage(limits(NOON + 5 * HOUR), NOON)["reset"])
         self.assertEqual(up.codex_usage(limits(NOON + HOUR), NOON)["reset"], NOON + HOUR)
 
+    def test_codex_window_just_opened_by_own_use(self):
+        limits = {"primary": {"windowDurationMins": 300, "resetsAt": NOON + 5 * HOUR - 60, "usedPercent": 10}}
+        self.assertEqual(up.codex_usage(limits, NOON)["reset"], NOON + 5 * HOUR - 60)
+
     def test_codex_plan_without_five_hour_window(self):
         with self.assertRaises(up.PingError):
             up.codex_usage({"primary": {"windowDurationMins": 10080, "resetsAt": NOON}}, NOON)
@@ -217,10 +237,11 @@ class ParseTest(unittest.TestCase):
 
     def test_gemini_unused_window_counts_as_closed(self):
         self.assertIsNone(self.gemini(1))
+        self.assertIsNone(self.gemini("null"))
 
     def gemini(self, remaining):
-        out = ('{"command":{"data":{"groups":[{"buckets":[{"id":"3p-5h"},{"id":"gemini-5h",'
-               '"reset_time":"2026-12-16T22:17:07Z","remaining_fraction":%s}]}]}}}' % remaining)
+        out = ('{"command":{"data":{"groups":[{"buckets":[{"id":"3p-5h","remaining_fraction":null},{"id":"gemini-5h",'
+               '"reset_time":"2026-12-16T22:17:07.12345Z","remaining_fraction":%s}]}]}}}' % remaining)
         with mock.patch.object(up, "checked", return_value=out):
             return up.usage_gemini()["reset"]
 

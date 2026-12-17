@@ -19,7 +19,7 @@ enum BarStyle: String, CaseIterable {
 }
 
 /// config.json, written by the usage-ping script.
-struct Config: Codable {
+struct Config: Codable, Equatable {
     var enabled = false
     var start = 6
     var end = 24
@@ -27,14 +27,14 @@ struct Config: Codable {
 }
 
 /// state.json, written by the usage-ping script.
-struct SavedState: Codable {
-    struct Window: Codable {
+struct SavedState: Codable, Equatable {
+    struct Window: Codable, Equatable {
         var reset: Double?
         var next: Double?
         var error: String?
         var pinged: Double?
     }
-    struct NextRun: Codable {
+    struct NextRun: Codable, Equatable {
         var at: Double
         var tool: Tool
     }
@@ -98,14 +98,15 @@ final class Model: ObservableObject {
         now = Date()
         guard changing == 0 else { return }
         let before = state
-        config = Self.read("config.json") ?? config
-        state = Self.read("state.json") ?? state
+        if let saved: Config = Self.read("config.json"), saved != config { config = saved }
+        if let saved: SavedState = Self.read("state.json"), saved != state { state = saved }
         if loadedOnce, notifies, config.enabled {
             for tool in config.tools where before[tool].error == nil {
                 if let error = state[tool].error { notify(tool, error) }
             }
         }
         loadedOnce = true
+        if timerLost, state.timer != before.timer { readLive(only: []) }  // booked again since
     }
 
     private static func read<T: Decodable>(_ name: String) -> T? {
@@ -126,10 +127,11 @@ final class Model: ObservableObject {
             DispatchQueue.main.async {
                 if tools == nil {
                     self.readingLive = false
-                    self.liveReadAt = Date()
                 }
                 if var status = try? JSONDecoder().decode(LiveStatus.self, from: Data(result.output.utf8)) {
-                    if tools != nil {
+                    if tools == nil {
+                        self.liveReadAt = Date()
+                    } else {
                         status.usage.merge(self.live?.usage ?? [:]) { new, _ in new }
                     }
                     self.live = status

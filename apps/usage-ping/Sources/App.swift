@@ -22,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var refresh: Timer?
     private var folderWatch: DispatchSourceFileSystemObject?
     private var drawn = ""
+    private var closedAt = Date.distantPast
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item.button?.target = self
@@ -60,14 +61,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         folderWatch = watch
     }
 
-    /// Minutes are only visible in the panel and the "Time left" style. A bar
-    /// loses one pixel every 8 minutes.
+    /// Wakes only when something on screen can change. Minutes show in the panel
+    /// and the "Time left" style, a bar loses one pixel every 8 minutes, and the
+    /// icon or a menu bar without open windows stays the same.
     private func scheduleRefresh() {
-        let seconds: TimeInterval = panel != nil || model.barStyle == .time ? 60 : 480
+        let anyOpen = model.config.tools.contains { model.reset($0) != nil }
+        let seconds: TimeInterval? = if panel != nil { 60 } else {
+            switch model.barStyle {
+            case .time where anyOpen && model.config.enabled: 60
+            case .bars where anyOpen: 480
+            default: nil
+            }
+        }
         guard refresh?.timeInterval != seconds else { return }
         refresh?.invalidate()
+        refresh = nil
+        guard let seconds else { return }
         refresh = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.reload() }
+            MainActor.assumeIsolated { self?.model.now = Date() }
         }
         refresh?.tolerance = seconds / 5
     }
@@ -84,8 +95,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let label = !model.config.enabled ? "Off" : first.map { timeLeft($0, from: model.now) } ?? "None"
 
         let shares = ends.map { ($0?.timeIntervalSince(model.now) ?? 0) / (5 * 3600) }
-        let pixels = shares.map { Int(($0 * 36).rounded()) }
-        let look = "\(model.barStyle) \(model.config.enabled) \(model.failed) \(model.barStyle == .bars ? "\(pixels)" : label)"
+        let detail = switch model.barStyle {
+        case .icon: ""
+        case .time: label
+        case .bars: "\(shares.map { $0 > 0 ? max(1, Int(($0 * 36).rounded())) : 0 })"
+        }
+        let look = "\(model.barStyle) \(model.config.enabled) \(model.failed) \(detail)"
         guard look != drawn else { return }
         drawn = look
 
@@ -105,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         button.attributedTitle = title
         button.setAccessibilityLabel(
-            "Usage Ping, next reset \(label)" + (model.failed ? ", a ping failed" : ""))
+            (model.barStyle == .icon ? "Usage Ping" : "Usage Ping, next reset \(label)") + (model.failed ? ", a ping failed" : ""))
     }
 
     /// One bar per tool, as long as the time left in its window.
@@ -130,7 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: Panel
 
     @objc private func togglePanel() {
-        if panel == nil { openPanel() } else { closePanel() }
+        if panel != nil {
+            closePanel()
+        } else if Date().timeIntervalSince(closedAt) > 0.2 {  // this same click may have just closed it
+            openPanel()
+        }
     }
 
     private func openPanel() {
@@ -141,6 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let host = NSHostingView(rootView: Panel(model: model).onGeometryChange(for: CGSize.self) { $0.size } action: {
             [weak self] size in self?.place(size)
         })
+        let size = host.fittingSize
         host.sizingOptions = []
         let glass = NSGlassEffectView()
         glass.cornerRadius = Panel.cornerRadius
@@ -163,10 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.hasShadow = true
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = background
+        panel.delegate = self
         panel.onEscape = { [weak self] in self?.closePanel() }
         self.panel = panel
         scheduleRefresh()
-        place(NSHostingView(rootView: Panel(model: model)).fittingSize)
+        place(size)
         panel.makeKeyAndOrderFront(nil)
         item.button?.highlight(true)
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
@@ -186,9 +207,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.invalidateShadow()
     }
 
+    /// Another app or window took over, for example with Command-Tab.
+    func windowDidResignKey(_ notification: Notification) { closePanel() }
+
     private func closePanel() {
-        panel?.close()
-        panel = nil
+        guard let panel else { return }
+        self.panel = nil
+        closedAt = Date()
+        panel.close()
         scheduleRefresh()
         item.button?.highlight(false)
         if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
