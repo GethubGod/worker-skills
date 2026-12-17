@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var panel: KeyPanel?
     private var outsideClicks: Any?
     private var changes: AnyCancellable?
+    private var refresh: Timer?
+    private var folderWatch: DispatchSourceFileSystemObject?
+    private var drawn = ""
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         item.button?.target = self
@@ -35,10 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         changes = model.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.drawItem() }
         }
-        let timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.model.reload() }
-        }
-        timer.tolerance = 10
+        watchFolder()
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
@@ -46,9 +46,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    // MARK: Staying current
+
+    /// The script replaces its files when something changes, which shows up here
+    /// at once, so the timer below only has to move the clock.
+    private func watchFolder() {
+        let folder = open(Model.folder.path, O_EVTONLY)
+        guard folder >= 0 else { return }
+        let watch = DispatchSource.makeFileSystemObjectSource(fileDescriptor: folder, eventMask: .write, queue: .main)
+        watch.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.model.reload() } }
+        watch.setCancelHandler { close(folder) }
+        watch.resume()
+        folderWatch = watch
+    }
+
+    /// Minutes are only visible in the panel and the "Time left" style. A bar
+    /// loses one pixel every 8 minutes.
+    private func scheduleRefresh() {
+        let seconds: TimeInterval = panel != nil || model.barStyle == .time ? 60 : 480
+        guard refresh?.timeInterval != seconds else { return }
+        refresh?.invalidate()
+        refresh = Timer.scheduledTimer(withTimeInterval: seconds, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.model.reload() }
+        }
+        refresh?.tolerance = seconds / 5
+    }
+
     // MARK: Menu bar item
 
     private func drawItem() {
+        scheduleRefresh()
         guard let button = item.button else { return }
         let ends = Tool.allCases.map { tool in
             model.config.tools.contains(tool) ? model.reset(tool) : nil
@@ -56,8 +83,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let first = ends.compactMap { $0 }.min()
         let label = !model.config.enabled ? "Off" : first.map { timeLeft($0, from: model.now) } ?? "None"
 
+        let shares = ends.map { ($0?.timeIntervalSince(model.now) ?? 0) / (5 * 3600) }
+        let pixels = shares.map { Int(($0 * 36).rounded()) }
+        let look = "\(model.barStyle) \(model.config.enabled) \(model.failed) \(model.barStyle == .bars ? "\(pixels)" : label)"
+        guard look != drawn else { return }
+        drawn = look
+
         button.image = model.barStyle == .bars
-            ? Self.bars(ends.map { ($0?.timeIntervalSince(model.now) ?? 0) / (5 * 3600) })
+            ? Self.bars(shares)
             : NSImage(systemSymbolName: "clock.arrow.circlepath", accessibilityDescription: nil)
         button.imagePosition = .imageLeading
         button.appearsDisabled = !model.config.enabled
@@ -132,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.contentView = background
         panel.onEscape = { [weak self] in self?.closePanel() }
         self.panel = panel
+        scheduleRefresh()
         place(NSHostingView(rootView: Panel(model: model)).fittingSize)
         panel.makeKeyAndOrderFront(nil)
         item.button?.highlight(true)
@@ -155,6 +189,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func closePanel() {
         panel?.close()
         panel = nil
+        scheduleRefresh()
         item.button?.highlight(false)
         if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
         outsideClicks = nil

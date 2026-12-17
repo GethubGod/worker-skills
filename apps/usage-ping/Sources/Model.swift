@@ -88,12 +88,12 @@ final class Model: ObservableObject {
     private var liveReadAt = Date.distantPast
     private var readingLive = false
     private var loadedOnce = false
-    private let commands = DispatchQueue(label: "usage-ping.commands")
-    private let reads = DispatchQueue(label: "usage-ping.reads")
+    private let commands = DispatchQueue(label: "usage-ping.commands", qos: .utility)
+    private let reads = DispatchQueue(label: "usage-ping.reads", qos: .utility)
 
     // MARK: Reading
 
-    /// Two small local files. Cheap enough to call every minute.
+    /// Reads two small local files.
     func reload() {
         now = Date()
         guard changing == 0 else { return }
@@ -113,17 +113,25 @@ final class Model: ObservableObject {
         return try? JSONDecoder().decode(T.self, from: data)
     }
 
-    /// Asks each tool for its usage, which takes a few seconds. Only runs while
-    /// the panel is open.
-    func readLive(force: Bool = false) {
-        guard !readingLive, force || Date().timeIntervalSince(liveReadAt) > 30 else { return }
-        readingLive = true
+    /// Asks the tools for their usage, which starts each one for a few seconds.
+    /// Only runs when the panel opens, or for what a change affected.
+    func readLive(only tools: [Tool]? = nil) {
+        if tools == nil {
+            guard !readingLive, Date().timeIntervalSince(liveReadAt) > 60 else { return }
+            readingLive = true
+        }
+        let filter = tools.map { ["--only", $0.map(\.rawValue).joined(separator: ",")] } ?? []
         reads.async {
-            let result = Self.runScript(["status", "--json"])
+            let result = Self.runScript(["status", "--json"] + filter)
             DispatchQueue.main.async {
-                self.readingLive = false
-                self.liveReadAt = Date()
-                if let status = try? JSONDecoder().decode(LiveStatus.self, from: Data(result.output.utf8)) {
+                if tools == nil {
+                    self.readingLive = false
+                    self.liveReadAt = Date()
+                }
+                if var status = try? JSONDecoder().decode(LiveStatus.self, from: Data(result.output.utf8)) {
+                    if tools != nil {
+                        status.usage.merge(self.live?.usage ?? [:]) { new, _ in new }
+                    }
                     self.live = status
                 } else {
                     self.problem = result.message
@@ -157,7 +165,7 @@ final class Model: ObservableObject {
 
     func setTool(_ tool: Tool, _ on: Bool) {
         config.tools = Tool.allCases.filter { $0 == tool ? on : config.tools.contains($0) }
-        saveConfig()
+        saveConfig(reading: on ? [tool] : [])
     }
 
     func setHours(start: Int? = nil, end: Int? = nil) {
@@ -171,18 +179,18 @@ final class Model: ObservableObject {
         change(["wake", on ? "on" : "off"])
     }
 
-    private func saveConfig() {
+    private func saveConfig(reading tools: [Tool] = []) {
         change(["config", "--start", "\(config.start)", "--end", "\(config.end)",
-                "--only", config.tools.map(\.rawValue).joined(separator: ",")])
+                "--only", config.tools.map(\.rawValue).joined(separator: ",")], reading: tools)
     }
 
     func testPing(_ tool: Tool) {
         testing.insert(tool)
-        change(["ping", "--only", tool.rawValue]) { self.testing.remove(tool) }
+        change(["ping", "--only", tool.rawValue], reading: [tool]) { self.testing.remove(tool) }
     }
 
     /// Runs changes one at a time, then shows what was really saved.
-    private func change(_ arguments: [String], done: @escaping () -> Void = {}) {
+    private func change(_ arguments: [String], reading tools: [Tool] = [], done: @escaping () -> Void = {}) {
         changing += 1
         problem = nil
         commands.async {
@@ -195,7 +203,7 @@ final class Model: ObservableObject {
                 }
                 done()
                 self.reload()
-                self.readLive(force: true)
+                self.readLive(only: tools)
             }
         }
     }

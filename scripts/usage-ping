@@ -421,6 +421,7 @@ def apply(config):
             "ProgramArguments": ["/usr/bin/caffeinate", "-i", "/usr/bin/python3", INSTALLED, "tick"],
             "StartCalendarInterval": {"Hour": config["start"], "Minute": 0},
             "RunAtLoad": True,
+            "ProcessType": "Background",  # efficiency cores, low priority disk access
             "StandardOutPath": "/dev/null",
             "StandardErrorPath": os.path.join(STATE_DIR, "launchd.err"),
         }, fh)
@@ -507,14 +508,14 @@ def read_all(names):
     return result
 
 
-def status(config, as_json):
-    usage = read_all(config["tools"])
+def status(config, names, as_json):
+    usage = read_all(names)
     state, now = load_json(STATE), time.time()
     timer_ok = is_loaded(LABEL) and (not config["tools"] or is_loaded(NEXT_LABEL))
     if as_json:
         print(json.dumps({"usage": usage, "timer_ok": timer_ok, "wake_hour": wake_hour()}))
         return 0
-    for name in config["tools"]:
+    for name in names:
         live, saved = usage[name], state.get(name) or {}
         reset = live.get("reset") or saved.get("reset")
         text = f"open, resets {clock(reset)}" if reset and reset > now else "no open window"
@@ -581,7 +582,7 @@ def main():
     if args.command == "wake":
         return wake(args.value == "on", config["start"])
     if args.command == "status":
-        return status(config, args.json)
+        return status(config, names, args.json)
     failed = tick(names, config["start"], config["end"], force=args.command == "ping")
     # Turned off meanwhile, so leave no timer behind.
     config = load_config()
