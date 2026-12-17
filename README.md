@@ -87,15 +87,24 @@ Luna+Terra needs the `codex@openai-codex` plugin, a ChatGPT login, and Codex CLI
 
 `scripts/usage-ping` keeps the 5-hour usage windows of Claude, Codex, and Gemini (through Antigravity's `agy`) rolling. A window opens with the first message after the last one expired, so the script sends one tiny message when a window has run out, then books a one-shot timer for the minute the next one ends. Nothing runs in between. If your own work already opened a Codex or Gemini window, it waits for that one to end.
 
+The menu bar app shows each window and holds every setting. This builds it (needs Xcode), starts the timer, and opens it:
+
 ```bash
-scripts/usage-ping install      # copies itself to ~/.claude/bin and starts the timer
-~/.claude/bin/usage-ping status # each window's reset time, sends nothing
+apps/usage-ping/install.sh      # re-run after pulling a new version
+```
+
+The app only shows and changes settings. The script and `launchd` do the pinging, so quitting the app does not stop it; the main switch does. Without the app, the same settings are commands:
+
+```bash
+scripts/usage-ping install                  # copies itself to ~/.claude/bin, starts the timer
+~/.claude/bin/usage-ping status             # each window and its usage, sends nothing
+~/.claude/bin/usage-ping off                # or on
+~/.claude/bin/usage-ping config --start 7 --end 22 --only claude,codex
+~/.claude/bin/usage-ping wake on            # wakes a sleeping Mac for the first ping
 ~/.claude/bin/usage-ping uninstall
 ```
 
-It opens windows between 6:00 and midnight; change that with `install --start 7 --end 22`, or pick tools with `--only claude,codex`. Re-run `install` after pulling a new version. The log is `~/.local/state/usage-ping/usage-ping.log`.
-
-A sleeping Mac cannot ping; a missed run happens on wake. To wake it for the first ping: `sudo pmset repeat wakeorpoweron MTWRFSU 06:01:00` (undo with `sudo pmset repeat cancel`, which clears every repeating wake).
+It opens windows between 6:00 and midnight by default. A sleeping Mac cannot ping; a missed run happens on wake. `wake off` clears every repeating wake set with `pmset`. Settings and the log are in `~/.local/state/usage-ping/`.
 
 Weekly limits still apply. This moves 5-hour resets earlier, it does not add weekly usage.
 
@@ -158,6 +167,7 @@ rules/CLAUDE.md, rules/AGENTS.md         global rules, installed by ./install.sh
 install.sh                               installs the command, skill, rules, and plugin refresh
 scripts/export-codex.py                  builds build/codex/ (gitignored)
 scripts/usage-ping                       keeps 5-hour usage windows rolling (macOS timer)
+apps/usage-ping/                         menu bar app for it
 tests/                                   /usr/bin/python3 -m unittest discover tests
 docs/SKILLS.md                            what each skill does and when to use it
 docs/COMPATIBILITY.md                    how each environment loads skills
