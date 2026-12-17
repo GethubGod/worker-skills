@@ -24,11 +24,12 @@ class TickTest(unittest.TestCase):
         self.now = NOON
         self.ping = mock.Mock(return_value=None)
         self.read = mock.Mock(return_value=None)
+        usage = lambda: {"reset": self.read()}
         for target, value in {
             "STATE_DIR": tmp.name,
             "STATE": os.path.join(tmp.name, "state.json"),
             "LOG": os.path.join(tmp.name, "log"),
-            "PROVIDERS": {"codex": (self.ping, self.read)},
+            "PROVIDERS": {"codex": (self.ping, usage)},
         }.items():
             patch = mock.patch.object(up, target, value)
             patch.start()
@@ -54,7 +55,7 @@ class TickTest(unittest.TestCase):
         self.read.return_value = NOON + 2 * HOUR
         self.tick()
         self.ping.assert_not_called()
-        self.assertEqual(up.load_state()["codex"]["next"], NOON + 2 * HOUR + up.GRACE)
+        self.assertEqual(up.load_json(up.STATE)["codex"]["next"], NOON + 2 * HOUR + up.GRACE)
 
     def test_quiet_hours(self):
         self.now = datetime(2026, 12, 16, 5, 59).timestamp()
@@ -73,6 +74,18 @@ class TickTest(unittest.TestCase):
         self.now += up.RETRY
         self.tick()
         self.assertEqual(self.ping.call_count, 2)
+
+    def test_unreadable_usage_still_pings(self):
+        self.read.side_effect = up.PingError("no answer")
+        self.assertEqual(self.tick(), 0)
+        self.ping.assert_called_once()
+
+    def test_failure_keeps_the_open_window(self):
+        self.read.return_value = NOON + 2 * HOUR
+        self.tick()
+        self.ping.side_effect = up.PingError("offline")
+        self.tick(force=True)
+        self.assertEqual(up.load_json(up.STATE)["codex"]["reset"], NOON + 2 * HOUR)
 
     def test_force_ignores_open_window(self):
         self.read.return_value = NOON + 2 * HOUR
@@ -105,12 +118,12 @@ class ParseTest(unittest.TestCase):
         def limits(reset):
             return {"primary": {"windowDurationMins": 300, "resetsAt": reset}}
 
-        self.assertIsNone(up.codex_reset(limits(NOON + 5 * HOUR), NOON))
-        self.assertEqual(up.codex_reset(limits(NOON + HOUR), NOON), NOON + HOUR)
+        self.assertIsNone(up.codex_usage(limits(NOON + 5 * HOUR), NOON)["reset"])
+        self.assertEqual(up.codex_usage(limits(NOON + HOUR), NOON)["reset"], NOON + HOUR)
 
     def test_codex_plan_without_five_hour_window(self):
         with self.assertRaises(up.PingError):
-            up.codex_reset({"primary": {"windowDurationMins": 10080, "resetsAt": NOON}}, NOON)
+            up.codex_usage({"primary": {"windowDurationMins": 10080, "resetsAt": NOON}}, NOON)
 
     def test_claude_reset_and_error(self):
         event = '{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"five_hour":{"resetsAt":42}}}}\n'
@@ -130,7 +143,21 @@ class ParseTest(unittest.TestCase):
         out = ('{"command":{"data":{"groups":[{"buckets":[{"id":"3p-5h"},{"id":"gemini-5h",'
                '"reset_time":"2026-12-16T22:17:07Z","remaining_fraction":%s}]}]}}}' % remaining)
         with mock.patch.object(up, "checked", return_value=out):
-            return up.read_gemini()
+            return up.usage_gemini()["reset"]
+
+    def test_claude_usage_text(self):
+        now = datetime(2026, 12, 30, 17, 0)
+        text = ("Current session: 2% used \u00b7 3h 24m of 5h \u00b7 resets Dec 30 at 7:30pm (America/Los_Angeles)\n"
+                "Current week (all models): 39% used \u00b7 resets Jan 2 at 6am (America/Los_Angeles)")
+        self.assertEqual(up.claude_line(text, "Current session", now), (2, datetime(2026, 12, 30, 19, 30).timestamp()))
+        self.assertEqual(up.claude_line(text, "Current week (all models)", now), (39, datetime(2027, 1, 2, 6).timestamp()))
+        self.assertEqual(up.claude_line("Current session: 0% used", "Current session", now), (0, None))
+        self.assertEqual(up.claude_line("something new", "Current session", now), (None, None))
+
+    def test_wake_hour(self):
+        text = "Repeating power events:\n  wakepoweron at 6:01AM every day\nScheduled power events:\n [0] wake at 12/16/2026"
+        self.assertEqual(up.parse_wake(text), 6)
+        self.assertIsNone(up.parse_wake("Scheduled power events:\n [0]  wake at 12/16/2026 11:13:00"))
 
 
 if __name__ == "__main__":
