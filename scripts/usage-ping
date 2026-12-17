@@ -29,6 +29,7 @@ import os
 import plistlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -59,12 +60,29 @@ class PingError(Exception):
 
 def run(cmd, timeout=120):
     try:
-        done = subprocess.run(
-            cmd, cwd=WORK, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout
+        proc = subprocess.Popen(
+            cmd, cwd=WORK, text=True, start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
         )
-    except (OSError, subprocess.TimeoutExpired) as err:
+    except OSError as err:
         raise PingError(str(err)) from err
-    return done.returncode, done.stdout, done.stderr
+    with proc:
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired as error:
+            raise PingError(f"{cmd[0]} gave no answer in {timeout} seconds") from error
+        finally:
+            stop(proc)
+    return proc.returncode, out, err
+
+
+def stop(proc):
+    """End a command and anything it started; these CLIs are often wrappers."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass  # already gone
+    proc.wait()
 
 
 def checked(cmd):
@@ -153,12 +171,12 @@ def ping_codex():
 def usage_codex():
     try:
         proc = subprocess.Popen(
-            ["codex", "app-server"], cwd=WORK, text=True,
+            ["codex", "app-server"], cwd=WORK, text=True, start_new_session=True,
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         )
     except OSError as err:
         raise PingError(str(err)) from err
-    timer = threading.Timer(30, proc.kill)
+    timer = threading.Timer(30, stop, [proc])
     timer.start()
 
     def send(message):
@@ -182,8 +200,7 @@ def usage_codex():
         raise PingError(f"codex app-server: {err}") from err
     finally:
         timer.cancel()
-        proc.kill()
-        proc.wait()
+        stop(proc)
 
 
 def codex_usage(limits, now):
@@ -296,7 +313,7 @@ def open_reset(name, now):
         return None
     try:
         reset = PROVIDERS[name][1]()["reset"]
-    except (PingError, ValueError):
+    except Exception:  # a changed output format must not stop the pings
         return None
     return reset if reset and reset > now else None
 
@@ -311,7 +328,7 @@ def advance(name, now, saved, force=False):
             return {"reset": reset, "next": reset + GRACE, "pinged": pinged}
     try:
         reset = PROVIDERS[name][0]() or open_reset(name, now)
-    except (PingError, ValueError) as err:
+    except Exception as err:  # whatever went wrong, the next run must still be booked
         log(name, f"FAILED, retry after {clock(now + RETRY)}: {err}")
         return {"reset": saved.get("reset"), "next": now + RETRY, "error": str(err), "pinged": pinged}
     if reset and reset > now:
@@ -332,7 +349,7 @@ def tick(names, start, end, force=False):
             if not force:
                 if not start <= datetime.fromtimestamp(now).hour < end:
                     break
-                if now < saved.get("next", 0):
+                if not is_due(saved, now):
                     continue
             state[name] = advance(name, now, saved, force)
             failed = failed or "error" in state[name]
@@ -340,9 +357,15 @@ def tick(names, start, end, force=False):
     return 1 if failed else 0
 
 
+def is_due(saved, now):
+    """No wait is longer than one window, so a later time means the clock was wrong."""
+    return not now < saved.get("next", 0) <= now + WINDOW + 10 * GRACE
+
+
 def next_run(state, names, now, start, end):
     """The first whole minute, inside active hours, when a window needs a ping."""
-    due = min((state.get(name) or {}).get("next", now) for name in names)
+    saved = [state.get(name) or {} for name in names]
+    due = min(now if is_due(one, now) else one["next"] for one in saved)
     when = datetime.fromtimestamp((max(due, now) // 60 + 1) * 60)
     if not start <= when.hour < end:
         if when.hour >= end:
@@ -497,7 +520,7 @@ def read_all(names):
     def read(name):
         try:
             result[name] = PROVIDERS[name][1]()
-        except (PingError, ValueError) as err:
+        except Exception as err:
             result[name] = {"error": str(err)}
 
     threads = [threading.Thread(target=read, args=(name,)) for name in names]

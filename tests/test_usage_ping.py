@@ -3,7 +3,9 @@
 import importlib.machinery
 import importlib.util
 import os
+import random
 import tempfile
+import time
 import unittest
 from datetime import datetime
 from unittest import mock
@@ -17,7 +19,9 @@ NOON = datetime(2026, 12, 16, 12, 0).timestamp()
 HOUR = 3600
 
 
-class TickTest(unittest.TestCase):
+class PretendTool(unittest.TestCase):
+    """One provider with scripted answers, a movable clock, and its own files."""
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -41,6 +45,8 @@ class TickTest(unittest.TestCase):
     def tick(self, **kw):
         return up.tick(["codex"], 6, 24, **kw)
 
+
+class TickTest(PretendTool):
     def test_pings_once_per_window(self):
         self.read.side_effect = [None, NOON + 5 * HOUR, None, NOON + 11 * HOUR]
         self.tick()
@@ -87,10 +93,73 @@ class TickTest(unittest.TestCase):
         self.tick(force=True)
         self.assertEqual(up.load_json(up.STATE)["codex"]["reset"], NOON + 2 * HOUR)
 
+    def test_unexpected_error_counts_as_a_failure(self):
+        self.ping.side_effect = KeyError("changed output")
+        self.assertEqual(self.tick(), 1)
+        self.assertEqual(up.load_json(up.STATE)["codex"]["next"], NOON + up.RETRY)
+
+    def test_time_far_in_the_future_is_ignored(self):
+        up.save_json(up.STATE, {"codex": {"next": NOON + 400 * 24 * HOUR}})
+        self.tick()
+        self.ping.assert_called_once()
+
     def test_force_ignores_open_window(self):
         self.read.return_value = NOON + 2 * HOUR
         self.tick(force=True)
         self.ping.assert_called_once()
+
+
+class WeeksTest(PretendTool):
+    """Runs the real tick and booking code against a pretend launchd and service."""
+
+    def simulate(self, first_day, days, seed):
+        rng = random.Random(seed)
+        self.now = first_day.timestamp()
+        end_of_test = self.now + days * 24 * HOUR
+        window_end = 0
+        closed_since, longest = None, 0
+        asleep_until = fail_until = 0
+
+        def ping():
+            nonlocal window_end
+            self.now += rng.uniform(3, 60)
+            if self.now < fail_until:
+                raise rng.choice([up.PingError("offline"), KeyError("changed output")])
+            if self.now >= window_end:
+                window_end = self.now + 5 * HOUR
+
+        self.ping.side_effect = ping
+        self.read.side_effect = lambda: window_end if self.now < window_end else None
+        booked, ran_day = self.now, None
+        while self.now < end_of_test:
+            local = datetime.fromtimestamp(self.now)
+            if self.now >= asleep_until:
+                daily = local.hour >= 6 and ran_day != local.date()
+                if self.now >= booked or daily:
+                    ran_day = local.date() if local.hour >= 6 else ran_day
+                    self.tick()
+                    booked = up.next_run(up.load_json(up.STATE), ["codex"], self.now, 6, 24).timestamp()
+                    self.assertGreater(booked, self.now - 60)
+                    self.assertLess(booked, self.now + 12 * HOUR)
+                # A missed window counts only while awake, online, and in active hours.
+                if self.now >= window_end and self.now >= fail_until and local.hour >= 6:
+                    closed_since = closed_since or self.now
+                    longest = max(longest, self.now - closed_since)
+                else:
+                    closed_since = None
+                if rng.random() < 1 / 600:
+                    asleep_until = self.now + rng.uniform(0.1, 10) * HOUR
+                if rng.random() < 1 / 2000:
+                    fail_until = self.now + rng.uniform(0.1, 6) * HOUR
+            else:
+                closed_since = None
+            self.now += 60
+        return longest
+
+    def test_months_with_sleep_outages_dst_and_new_year(self):
+        for seed, first_day in enumerate([datetime(2026, 10, 1), datetime(2026, 12, 1), datetime(2027, 2, 15)]):
+            longest = self.simulate(first_day, 60, seed)
+            self.assertLess(longest, up.RETRY + 5 * 60)  # one retry wait after an outage ends
 
 
 class NextRunTest(unittest.TestCase):
@@ -109,8 +178,18 @@ class NextRunTest(unittest.TestCase):
     def test_quiet_hours_wait_for_start(self):
         late = datetime(2026, 12, 31, 21, 0).timestamp()
         self.assertEqual(self.at(late, claude=late + 5 * HOUR, codex=late + 5 * HOUR), datetime(2027, 1, 1, 6, 0))
-        when = up.next_run({"codex": {"next": NOON + 11 * HOUR}}, ["codex"], NOON, 7, 22)
+        when = up.next_run({"codex": {"next": NOON + 11 * HOUR}}, ["codex"], NOON + 8 * HOUR, 7, 22)
         self.assertEqual(when, datetime(2026, 12, 17, 7, 0))
+
+
+class RunTest(unittest.TestCase):
+    def test_timeout_also_ends_what_the_command_started(self):
+        with tempfile.TemporaryDirectory() as work, mock.patch.object(up, "WORK", work):
+            with self.assertRaises(up.PingError):
+                up.run(["/bin/sh", "-c", "sleep 60 & echo $! > child; wait"], timeout=1)
+            time.sleep(0.2)
+            with open(os.path.join(work, "child"), encoding="utf-8") as fh, self.assertRaises(ProcessLookupError):
+                os.kill(int(fh.read()), 0)
 
 
 class ParseTest(unittest.TestCase):
