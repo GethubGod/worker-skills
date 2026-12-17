@@ -87,7 +87,7 @@ Luna+Terra needs the `codex@openai-codex` plugin, a ChatGPT login, and Codex CLI
 
 `scripts/usage-ping` keeps the 5-hour usage windows of Claude, Codex, and Gemini (through Antigravity's `agy`) rolling. A window opens with the first message after the last one expired, so the script sends one tiny message when a window has run out, then books a one-shot timer for the minute the next one ends. Nothing runs in between. If your own work already opened a Codex or Gemini window, it waits for that one to end.
 
-The menu bar app shows each window and holds every setting. This builds it (needs Xcode), starts the timer, and opens it:
+The menu bar app shows each window and holds every setting. This builds it (needs Xcode and macOS 26 or later), starts the timer, and opens it:
 
 ```bash
 apps/usage-ping/install.sh      # re-run after pulling a new version

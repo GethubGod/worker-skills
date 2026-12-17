@@ -4,6 +4,9 @@ struct Panel: View {
     @ObservedObject var model: Model
     @State var showsSettings = false
     @State var expanded: Tool?
+    @Environment(\.colorScheme) private var colorScheme
+
+    static let cornerRadius: CGFloat = 13  // same as system menus
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -14,7 +17,8 @@ struct Panel: View {
         .font(.system(size: 13))
         .monospacedDigit()
         .toggleStyle(.switch)
-        .tint(.blue)
+        // System menus are a little lighter than plain glass. Measured against NSMenu.
+        .background(.white.opacity(colorScheme == .dark ? 0.03 : 0.7), in: .rect(cornerRadius: Self.cornerRadius))
     }
 
     // MARK: Main page
@@ -151,6 +155,7 @@ private struct ToolRow: View {
     let tool: Tool
     let expanded: Bool
     let tap: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     private var on: Bool { model.config.tools.contains(tool) }
     private var error: String? { on && model.config.enabled ? model.window(tool).error : nil }
@@ -204,7 +209,7 @@ private struct ToolRow: View {
     private var meter: some View {
         GeometryReader { space in
             let used = min(max((usage?.used ?? 0) / 100, 0), 1)
-            Capsule().fill(.primary.opacity(0.12))
+            Capsule().fill(colorScheme == .dark ? .white.opacity(0.2) : .black.opacity(0.1))
             if usage?.used != nil {
                 Capsule().fill(.blue).frame(width: max(3, space.size.width * used))
             }

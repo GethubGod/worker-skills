@@ -109,14 +109,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             [weak self] size in self?.place(size)
         })
         host.sizingOptions = []
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.state = .active
+        let glass = NSGlassEffectView()
+        glass.cornerRadius = Panel.cornerRadius
+        glass.contentView = host
+        glass.autoresizingMask = [.width, .height]
+        // Focused glass draws a shadow of its own, which the window would cut off
+        // square at the corners. Clip it and let the window draw the shadow.
+        let background = NSView()
         background.wantsLayer = true
-        background.layer?.cornerRadius = 12
+        background.layer?.cornerRadius = Panel.cornerRadius
+        background.layer?.cornerCurve = .continuous
         background.layer?.masksToBounds = true
-        host.autoresizingMask = [.width, .height]
-        background.addSubview(host)
+        background.addSubview(glass)
 
         let panel = KeyPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false

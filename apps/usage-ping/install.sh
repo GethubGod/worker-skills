@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Usage Ping, puts it in ~/Applications, and opens it. Needs Xcode.
+# Builds Usage Ping, puts it in ~/Applications, and opens it. Needs Xcode and macOS 26.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="$HOME/Applications/Usage Ping.app"
@@ -9,7 +9,7 @@ trap 'rm -rf -- "$build"' EXIT
 new="$build/Usage Ping.app"
 mkdir -p "$new/Contents/MacOS" "$HOME/Applications"
 cp "$here/Info.plist" "$new/Contents/Info.plist"
-xcrun swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx15.0" \
+xcrun swiftc -O -swift-version 5 -target "$(uname -m)-apple-macosx26.0" \
   "$here"/Sources/*.swift -o "$new/Contents/MacOS/UsagePing"
 codesign --force --sign - "$new"
 
